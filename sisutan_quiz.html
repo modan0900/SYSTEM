@@ -1,0 +1,2691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ミニフレーズ対応の英単語ランダム出題Webアプリ。4択クイズ、フラッシュカード、Gemini画像読み取りインポートに対応。" />
+  <title>英単語ランダムトレーナー</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Theme-adaptive surfaces & subtle interactive states using host semantic tokens */
+    * {
+      box-sizing: border-box;
+    }
+
+    .app-header {
+      background-color: color-mix(in srgb, var(--background) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .surface-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .surface-subtle {
+      background-color: color-mix(in srgb, var(--foreground) 4%, var(--card));
+      border: 1px solid var(--border);
+    }
+
+    /* Segmented navigation & toggle groups */
+    .seg-group {
+      background-color: color-mix(in srgb, var(--foreground) 6%, var(--background));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      border-radius: 7px;
+      color: var(--muted-foreground);
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--foreground);
+    }
+
+    .seg-btn[aria-selected="true"],
+    .seg-btn[aria-pressed="true"] {
+      background-color: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      font-weight: 600;
+    }
+
+    /* Main navigation tabs */
+    .nav-tab {
+      border-radius: 8px;
+      color: var(--muted-foreground);
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--foreground);
+      background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+
+    .nav-tab[aria-selected="true"] {
+      background-color: color-mix(in srgb, var(--primary) 13%, var(--card));
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Selectable stage & mode cards */
+    .select-card {
+      background-color: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .select-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
+    }
+
+    .select-card:active {
+      transform: scale(0.99);
+    }
+
+    .select-card.is-active {
+      background-color: color-mix(in srgb, var(--primary) 10%, var(--card));
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    /* Filter chips */
+    .filter-chip {
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--muted-foreground);
+      border-radius: 9999px;
+      transition: all 0.15s ease;
+    }
+
+    .filter-chip:hover {
+      color: var(--foreground);
+      border-color: color-mix(in srgb, var(--foreground) 25%, var(--border));
+    }
+
+    .filter-chip.is-active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+      font-weight: 600;
+    }
+
+    /* Toggle Switch */
+    .switch-track {
+      width: 38px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: color-mix(in srgb, var(--foreground) 18%, var(--background));
+      border: 1px solid var(--border);
+      position: relative;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: var(--card);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    button[role="switch"][aria-checked="true"] .switch-track {
+      background-color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    button[role="switch"][aria-checked="true"] .switch-thumb {
+      transform: translateX(16px);
+      background-color: var(--primary-foreground);
+    }
+
+    /* 4-Choice answer states */
+    .choice-btn {
+      background-color: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.16s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background-color: color-mix(in srgb, var(--primary) 6%, var(--card));
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .choice-btn.is-correct {
+      border-color: var(--success);
+      background-color: color-mix(in srgb, var(--success) 12%, var(--card));
+      box-shadow: inset 0 0 0 1px var(--success);
+    }
+
+    .choice-btn.is-wrong {
+      border-color: var(--error);
+      background-color: color-mix(in srgb, var(--error) 11%, var(--card));
+      box-shadow: inset 0 0 0 1px var(--error);
+    }
+
+    .choice-btn.is-dimmed {
+      opacity: 0.45;
+    }
+
+    .choice-index {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--muted-foreground);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-btn.is-correct .choice-index {
+      background-color: var(--success);
+      border-color: var(--success);
+      color: var(--background);
+    }
+
+    .choice-btn.is-wrong .choice-index {
+      background-color: var(--error);
+      border-color: var(--error);
+      color: var(--background);
+    }
+
+    /* Grid-overlap 3D Flashcard (prevents clipping on long phrases) */
+    .flashcard-scene {
+      perspective: 1200px;
+    }
+
+    .flashcard-inner {
+      display: grid;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flashcard-face {
+      grid-area: 1 / 1;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      min-height: 250px;
+    }
+
+    .flashcard-back {
+      transform: rotateY(180deg);
+      background-color: color-mix(in srgb, var(--primary) 4%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--border));
+    }
+
+    /* Phrase highlight */
+    .phrase-hl {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      background-color: var(--background);
+      border-radius: 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.is-dragover,
+    .dropzone:hover {
+      border-color: var(--primary);
+      background-color: color-mix(in srgb, var(--primary) 5%, var(--background));
+    }
+
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--muted-foreground);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in {
+      animation: fadeSlideIn 0.2s ease-out;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      animation: spin 0.65s linear infinite;
+      display: inline-block;
+    }
+
+    /* Hide scrollbar on horizontal chip strips while keeping scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Single-screen fit mode while actively studying (no vertical scrolling needed) */
+    body.is-studying {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+    }
+    body.is-studying > header {
+      display: none;
+    }
+    body.is-studying .main-container {
+      padding-top: 10px;
+      padding-bottom: 10px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    body.is-studying #panel-quiz {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    body.is-studying #quizView:not(.hidden) {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    body.is-studying #choiceCard:not(.hidden) {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 16px;
+      gap: 10px;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      body.is-studying #choiceCard:not(.hidden) {
+        padding: 20px 24px;
+        gap: 14px;
+      }
+    }
+    body.is-studying #flashcardCard:not(.hidden) {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    body.is-studying .flashcard-face {
+      min-height: clamp(190px, 38dvh, 270px);
+    }
+    .feedback-slot {
+      min-height: 62px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY APP BAR ==================== -->
+  <header class="app-header sticky top-0 z-30 border-b border-[var(--border)]">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+        <!-- Brand & Quick Metrics -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+               style="background-color: color-mix(in srgb, var(--primary) 14%, var(--card)); color: var(--primary);">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              <path d="m9 9.5 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">英単語ランダムトレーナー</h1>
+            <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">
+              <span id="headerTotalBadge">収録 80語</span>
+              <span aria-hidden="true">·</span>
+              <button type="button" id="headerWeakShortcut" class="inline-flex items-center gap-1 hover:text-[var(--foreground)] transition-colors cursor-pointer" title="苦手単語を確認">
+                <span style="color: var(--warning)">★</span>
+                <span id="headerWeakBadge">苦手 0語</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 pt-1 sm:pt-0" role="tablist" aria-label="メインナビゲーション">
+          <button type="button" role="tab" id="navTabQuiz" aria-selected="true" data-tab="quiz"
+            class="nav-tab px-3 py-2 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <span>学習・出題</span>
+          </button>
+          <button type="button" role="tab" id="navTabWords" aria-selected="false" data-tab="words"
+            class="nav-tab px-3 py-2 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+            <span>単語帳</span>
+          </button>
+          <button type="button" role="tab" id="navTabImport" aria-selected="false" data-tab="import"
+            class="nav-tab px-3 py-2 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>追加・AI読取</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <div class="main-container flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+    <!-- ==================== TAB 1: QUIZ / STUDY ==================== -->
+    <main id="panel-quiz" role="tabpanel" class="space-y-5">
+
+      <!-- SETUP VIEW -->
+      <section id="setupView" class="space-y-4 animate-in">
+        <!-- Quick Weak Review Banner (shown only when weak words > 0) -->
+        <div id="weakQuickBanner" class="hidden surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+             style="background-color: color-mix(in srgb, var(--warning) 8%, var(--card)); border-color: color-mix(in srgb, var(--warning) 35%, var(--border));">
+          <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+            <span class="text-base leading-none" style="color: var(--warning)">★</span>
+            <span>苦手マーク付きの単語が <strong id="weakBannerCount" class="tabular-nums">0</strong> 語あります</span>
+          </div>
+          <button type="button" id="quickWeakStartBtn"
+            class="px-3.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">
+            苦手単語だけすぐ復習 →
+          </button>
+        </div>
+
+        <div class="surface-card p-5 sm:p-6 space-y-6">
+          <!-- Step 1: Stage Grid -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 class="text-sm font-semibold">1. 出題範囲を選択（複数選択可）</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">「すべての範囲」選択時は個別解除</span>
+            </div>
+            <div id="stageCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="group" aria-label="出題範囲">
+              <!-- Populated dynamically with live counts & accuracy -->
+            </div>
+          </div>
+
+          <!-- Step 2: Mode, Direction, Count -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border)]">
+            <!-- Mode -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">2. 学習モード</label>
+              <div class="seg-group grid grid-cols-2 gap-1" role="group" aria-label="学習モード">
+                <button type="button" data-mode="choice" aria-pressed="true" class="mode-seg seg-btn py-2 px-3 text-xs sm:text-sm cursor-pointer">
+                  4択クイズ
+                </button>
+                <button type="button" data-mode="flashcard" aria-pressed="false" class="mode-seg seg-btn py-2 px-3 text-xs sm:text-sm cursor-pointer">
+                  フラッシュカード
+                </button>
+              </div>
+            </div>
+
+            <!-- Direction -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">3. 出題方向</label>
+              <div class="seg-group grid grid-cols-2 gap-1" role="group" aria-label="出題方向">
+                <button type="button" data-dir="en-ja" aria-pressed="true" class="dir-seg seg-btn py-2 px-3 text-xs sm:text-sm cursor-pointer">
+                  英語 → 日本語
+                </button>
+                <button type="button" data-dir="ja-en" aria-pressed="false" class="dir-seg seg-btn py-2 px-3 text-xs sm:text-sm cursor-pointer">
+                  日本語 → 英語
+                </button>
+              </div>
+            </div>
+
+            <!-- Count -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">4. 出題数</label>
+              <div class="seg-group grid grid-cols-4 gap-1" role="group" aria-label="出題数">
+                <button type="button" data-count="10" aria-pressed="true" class="count-seg seg-btn py-2 px-2 text-xs sm:text-sm tabular-nums cursor-pointer">10問</button>
+                <button type="button" data-count="20" aria-pressed="false" class="count-seg seg-btn py-2 px-2 text-xs sm:text-sm tabular-nums cursor-pointer">20問</button>
+                <button type="button" data-count="custom" aria-pressed="false" class="count-seg seg-btn py-2 px-2 text-xs sm:text-sm cursor-pointer">カスタム</button>
+                <button type="button" data-count="all" aria-pressed="false" class="count-seg seg-btn py-2 px-2 text-xs sm:text-sm cursor-pointer">全問</button>
+              </div>
+              <div id="customCountWrap" class="hidden flex items-center gap-2 pt-1">
+                <input id="customCountInput" type="number" min="1" max="80" step="1" value="15" inputmode="numeric" aria-label="カスタム出題数"
+                  class="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold tabular-nums text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
+                <span class="text-xs font-medium text-[var(--foreground)]">問</span>
+                <span id="customCountHint" class="text-xs text-[var(--muted-foreground)] tabular-nums">（最大 80問）</span>
+              </div>
+            </div>
+
+            <!-- Time Limit -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">5. 制限時間（1問）</label>
+              <div class="seg-group grid grid-cols-4 gap-1" role="group" aria-label="制限時間">
+                <button type="button" data-time="3" aria-pressed="true" class="time-seg seg-btn py-2 px-2 text-xs sm:text-sm tabular-nums cursor-pointer">3秒</button>
+                <button type="button" data-time="5" aria-pressed="false" class="time-seg seg-btn py-2 px-2 text-xs sm:text-sm tabular-nums cursor-pointer">5秒</button>
+                <button type="button" data-time="10" aria-pressed="false" class="time-seg seg-btn py-2 px-2 text-xs sm:text-sm tabular-nums cursor-pointer">10秒</button>
+                <button type="button" data-time="0" aria-pressed="false" class="time-seg seg-btn py-2 px-2 text-xs sm:text-sm cursor-pointer">なし</button>
+              </div>
+            </div>
+
+            <!-- Switches -->
+            <div class="space-y-1.5 sm:col-span-2">
+              <label class="block text-xs font-semibold text-[var(--muted-foreground)]">6. サポート表示・進行</label>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                <button type="button" id="autoNextSwitch" role="switch" aria-checked="true"
+                  class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer hover:border-[var(--primary)] transition-colors">
+                  <span class="truncate font-medium">正解時に自動送り</span>
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </button>
+                <button type="button" id="phraseSwitch" role="switch" aria-checked="true"
+                  class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer hover:border-[var(--primary)] transition-colors">
+                  <span class="truncate font-medium">ミニフレーズ</span>
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </button>
+                <button type="button" id="speakSwitch" role="switch" aria-checked="true"
+                  class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer hover:border-[var(--primary)] transition-colors">
+                  <span class="truncate font-medium">自動発音</span>
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="setupWarning" class="hidden text-xs px-3.5 py-2.5 rounded-lg border"
+               style="color: var(--error); border-color: var(--error); background-color: color-mix(in srgb, var(--error) 8%, var(--background));"></div>
+
+          <!-- Start Footer -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[var(--border)]">
+            <div class="text-xs text-[var(--muted-foreground)]">
+              現在の設定: <strong id="setupSummaryText" class="text-[var(--foreground)] font-semibold">全ステージ ・ 4択 ・ 10問 ・ 3秒</strong>
+            </div>
+            <button type="button" id="startBtn"
+              class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer">
+              <span>ランダム出題をはじめる</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVE QUIZ VIEW -->
+      <section id="quizView" class="hidden space-y-3 animate-in">
+        <!-- Session Top Status Bar -->
+        <div class="surface-card px-3.5 py-2.5 space-y-2 shrink-0">
+          <div class="flex items-center justify-between gap-2 text-xs tabular-nums">
+            <button type="button" id="quitBtn"
+              class="inline-flex items-center gap-1 px-2 py-1 -ml-1 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--background)] transition-colors cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <span>設定へ戻る</span>
+            </button>
+
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-sm text-[var(--foreground)]" id="progressLabel">1 / 10</span>
+              <span id="timerBadge" class="hidden px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] font-semibold tabular-nums text-[var(--foreground)]">
+                3.0s
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <span id="streakLabel" class="hidden sm:inline-block px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+                連続 0
+              </span>
+              <span id="scoreLabel" class="px-2 py-0.5 rounded-full font-semibold"
+                    style="background-color: color-mix(in srgb, var(--success) 14%, var(--card)); color: var(--success);">
+                正解 0
+              </span>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <div class="w-full h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+              <div id="progressBar" class="h-full bg-[var(--primary)] transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div id="timerBarWrap" class="hidden w-full h-1 rounded-full bg-[var(--border)] overflow-hidden">
+              <div id="timerBar" class="h-full transition-[width] duration-75 ease-linear" style="width: 100%; background-color: var(--primary);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-CHOICE CARD -->
+        <div id="choiceCard" class="surface-card p-4 sm:p-6 space-y-3 sm:space-y-4">
+          <!-- Meta & Utility Actions -->
+          <div class="flex items-center justify-between gap-2 text-xs shrink-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="qStageBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Stage 1</span>
+              <span id="qPosBadge" class="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">動詞</span>
+              <span id="qSourceBadge" class="hidden px-2 py-0.5 rounded-md text-xs"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="speakBtn" title="発音を聞く (Sキー)"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <span>発音</span>
+              </button>
+              <button type="button" id="starBtn" title="苦手マーク切替 (Fキー)"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+                <span id="starIcon" class="text-sm leading-none" aria-hidden="true">☆</span>
+                <span id="starText">苦手</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Question Prompt & Mini-Phrase -->
+          <div class="text-center my-auto py-1 sm:py-2 space-y-2">
+            <div id="qDirectionHint" class="text-xs text-[var(--muted-foreground)]">正しい日本語の意味を選んでください</div>
+            <div id="qPrompt" class="text-2xl sm:text-4xl font-bold tracking-tight break-words leading-tight">achieve</div>
+            <div id="qPhraseWrap" class="min-h-[2rem] flex items-center justify-center">
+              <span id="qPhrase" class="inline-block max-w-full px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm text-[var(--muted-foreground)]"></span>
+            </div>
+          </div>
+
+          <!-- 4 Choices -->
+          <div id="choicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 shrink-0"></div>
+
+          <!-- Fixed-Height Feedback Slot (prevents vertical layout jump / scroll) -->
+          <div id="feedbackArea" class="feedback-slot px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0">
+            <div class="min-w-0 flex-1">
+              <div id="feedbackIdleHint" class="flex items-center justify-center sm:justify-start gap-4 text-xs text-[var(--muted-foreground)]">
+                <span class="sm:hidden">選択肢をタップして回答</span>
+                <span class="hidden sm:inline"><kbd class="kbd">1</kbd>〜<kbd class="kbd">4</kbd> 選択</span>
+                <span class="hidden sm:inline"><kbd class="kbd">Enter</kbd> 次へ</span>
+                <span class="hidden sm:inline"><kbd class="kbd">S</kbd> 発音</span>
+                <span class="hidden sm:inline"><kbd class="kbd">F</kbd> 苦手切替</span>
+              </div>
+              <div id="feedbackContent" class="hidden space-y-0.5">
+                <div id="feedbackStatus" class="text-xs sm:text-sm font-bold flex items-center gap-1.5"></div>
+                <div id="feedbackDetail" class="text-xs text-[var(--foreground)] leading-snug truncate"></div>
+              </div>
+            </div>
+            <button type="button" id="nextBtn"
+              class="hidden shrink-0 px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-semibold hover:opacity-90 cursor-pointer">
+              次へ →
+            </button>
+          </div>
+        </div>
+
+        <!-- FLASHCARD VIEW -->
+        <div id="flashcardCard" class="hidden space-y-4">
+          <div class="flex items-center justify-between gap-2 text-xs px-1">
+            <div class="flex items-center gap-1.5">
+              <span id="fcStageBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Stage 1</span>
+              <span id="fcPosBadge" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">動詞</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="fcSpeakBtn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+                <span>発音</span>
+              </button>
+              <button type="button" id="fcStarBtn"
+                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer">
+                <span id="fcStarIcon" class="text-sm leading-none" aria-hidden="true">☆</span>
+                <span id="fcStarText">苦手</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flashcard-scene cursor-pointer select-none" id="flashcardToggle" role="button" tabindex="0" aria-label="カードをめくる">
+            <div id="flashcardInner" class="flashcard-inner">
+              <!-- Front Face -->
+              <div class="flashcard-face surface-card p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-4">
+                <span class="text-xs font-semibold tracking-wider uppercase text-[var(--muted-foreground)]">Question</span>
+                <div class="space-y-3 my-auto">
+                  <div id="fcFrontMain" class="text-3xl sm:text-4xl font-bold tracking-tight break-words"></div>
+                  <div id="fcFrontSubWrap">
+                    <span id="fcFrontSub" class="inline-block px-3.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-sm text-[var(--muted-foreground)]"></span>
+                  </div>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">タップ または Space で裏面を表示</span>
+              </div>
+
+              <!-- Back Face -->
+              <div class="flashcard-face flashcard-back rounded-[14px] p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-4">
+                <span class="text-xs font-semibold tracking-wider uppercase text-[var(--primary)]">Answer</span>
+                <div class="space-y-2.5 my-auto max-w-lg">
+                  <div id="fcBackWordSub" class="text-sm font-medium text-[var(--muted-foreground)]"></div>
+                  <div id="fcBackMain" class="text-2xl sm:text-3xl font-bold break-words"></div>
+                  <div id="fcBackPhraseBlock" class="pt-2 space-y-1">
+                    <div id="fcBackPhrase" class="text-sm font-medium text-[var(--foreground)]"></div>
+                    <div id="fcBackPhraseJa" class="text-xs text-[var(--muted-foreground)]"></div>
+                  </div>
+                </div>
+                <span class="text-xs text-[var(--muted-foreground)]">下のボタンで定着度を記録</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="fcAgainBtn"
+              class="py-3.5 px-4 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm font-semibold hover:border-[var(--error)] transition-colors cursor-pointer"
+              style="color: var(--error);">
+              ← もう一回（苦手へ）
+            </button>
+            <button type="button" id="fcGoodBtn"
+              class="py-3.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer">
+              覚えた！ →
+            </button>
+          </div>
+
+          <div class="hidden sm:flex items-center justify-center gap-5 text-xs text-[var(--muted-foreground)]">
+            <span><kbd class="kbd">Space</kbd> めくる</span>
+            <span><kbd class="kbd">←</kbd> もう一回</span>
+            <span><kbd class="kbd">→</kbd> 覚えた</span>
+            <span><kbd class="kbd">S</kbd> 発音</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULT VIEW -->
+      <section id="resultView" class="hidden surface-card p-5 sm:p-7 space-y-6 animate-in">
+        <!-- Score Hero -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pb-5 border-b border-[var(--border)]">
+          <!-- SVG Ring Gauge -->
+          <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
+            <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="8" />
+              <circle id="resultRingCircle" cx="50" cy="50" r="42" fill="none" stroke="var(--primary)" stroke-width="8"
+                      stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89"
+                      style="transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center tabular-nums">
+              <span id="resultAccText" class="text-2xl font-bold">80%</span>
+              <span class="text-xs text-[var(--muted-foreground)]">正答率</span>
+            </div>
+          </div>
+
+          <!-- Stats Breakdown -->
+          <div class="text-center sm:text-left space-y-2">
+            <div id="resultHeadline" class="text-lg sm:text-xl font-bold">セッション完了！</div>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs tabular-nums">
+              <div class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <div class="text-[var(--muted-foreground)]">スコア</div>
+                <div id="resultScoreBig" class="text-base font-bold mt-0.5">8 / 10</div>
+              </div>
+              <div class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <div class="text-[var(--muted-foreground)]">最大連続</div>
+                <div id="resultStreakBig" class="text-base font-bold mt-0.5">5問</div>
+              </div>
+              <div class="px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <div class="text-[var(--muted-foreground)]">要復習</div>
+                <div id="resultMissedBig" class="text-base font-bold mt-0.5">2語</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button type="button" id="retryMissedBtn"
+            class="hidden px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+            間違えた単語だけリトライ
+          </button>
+          <button type="button" id="retryAllBtn"
+            class="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-sm font-semibold hover:border-[var(--primary)] cursor-pointer">
+            同じ設定でもう一度
+          </button>
+          <button type="button" id="backToSetupBtn"
+            class="px-5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-sm font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+            出題設定へ戻る
+          </button>
+        </div>
+
+        <!-- Session Words Review List -->
+        <div class="space-y-3 pt-2 border-t border-[var(--border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold">出題された単語の振り返り</h3>
+            <div class="seg-group inline-flex gap-1 text-xs">
+              <button type="button" id="reviewTabMissed" aria-pressed="true" class="seg-btn px-2.5 py-1 cursor-pointer">要復習のみ</button>
+              <button type="button" id="reviewTabAll" aria-pressed="false" class="seg-btn px-2.5 py-1 cursor-pointer">すべて表示</button>
+            </div>
+          </div>
+          <div id="reviewList" class="divide-y divide-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 2: WORD LIST ==================== -->
+    <section id="panel-words" role="tabpanel" class="hidden space-y-4 animate-in">
+      <!-- Search & Controls Card -->
+      <div class="surface-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Search Box -->
+          <div class="relative flex-1 min-w-[200px]">
+            <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="searchInput" type="search" placeholder="英単語・意味・ミニフレーズで検索..."
+              class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+
+          <!-- Sort Order -->
+          <select id="sortOrderSelect" aria-label="並び順"
+            class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]">
+            <option value="default">登録・ステージ順</option>
+            <option value="weak">苦手・正答率の低い順</option>
+            <option value="az">アルファベット順 (A-Z)</option>
+          </select>
+        </div>
+
+        <!-- Stage Filter Chips -->
+        <div id="wordFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-0.5" role="group" aria-label="ステージ絞り込み">
+          <button type="button" data-filter="all" class="filter-chip is-active px-3 py-1 text-xs cursor-pointer">すべて</button>
+          <button type="button" data-filter="1" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 1</button>
+          <button type="button" data-filter="2" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 2</button>
+          <button type="button" data-filter="3" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 3</button>
+          <button type="button" data-filter="4" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 4</button>
+          <button type="button" data-filter="weak" class="filter-chip px-3 py-1 text-xs cursor-pointer">★ 苦手のみ</button>
+        </div>
+      </div>
+
+      <!-- Summary Bar -->
+      <div class="flex items-center justify-between px-1 text-xs text-[var(--muted-foreground)] tabular-nums">
+        <span id="wordListSummary">表示中: 0語</span>
+        <span>🔊 で発音 ／ ★ で苦手マーク</span>
+      </div>
+
+      <!-- Responsive Word List Cards -->
+      <div class="surface-card overflow-hidden">
+        <div id="wordListContainer" class="divide-y divide-[var(--border)]"></div>
+        <div id="wordTableEmpty" class="hidden py-12 px-4 text-center space-y-2">
+          <div class="text-sm font-medium text-[var(--foreground)]">該当する単語が見つかりません</div>
+          <div class="text-xs text-[var(--muted-foreground)]">検索キーワードやステージ絞り込みを変更してみてください。</div>
+        </div>
+        <div id="wordLoadMoreWrap" class="hidden p-3 border-t border-[var(--border)] bg-[var(--background)] text-center">
+          <button type="button" id="wordLoadMoreBtn"
+            class="px-4 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">
+            さらに表示する
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ADD / IMPORT ==================== -->
+    <section id="panel-import" role="tabpanel" class="hidden space-y-4 animate-in">
+      <!-- Sub-navigation Switcher (avoids overwhelming stacked forms) -->
+      <div class="seg-group grid grid-cols-2 gap-1" role="tablist" aria-label="追加方法の選択">
+        <button type="button" role="tab" aria-selected="true" data-subtab="ocr"
+          class="import-subtab seg-btn py-2 px-2 text-xs sm:text-sm text-center cursor-pointer">
+          AI画像読み取り
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-subtab="single"
+          class="import-subtab seg-btn py-2 px-2 text-xs sm:text-sm text-center cursor-pointer">
+          1語ずつ追加・管理
+        </button>
+      </div>
+
+      <!-- SUB-PANEL 1: GEMINI IMAGE OCR -->
+      <div id="subpanel-ocr" class="surface-card p-5 sm:p-6 space-y-5 animate-in">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-1">
+            <h2 class="text-base font-semibold">画像から英単語を読み取り（Gemini AI）</h2>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              スマホで撮影した単語リストやプリント画像から見出し語を抽出し、単語帳へ取り込みます。
+            </p>
+          </div>
+          <button type="button" id="toggleApiConfigBtn"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">
+            <span id="apiKeyStateDot" class="w-2 h-2 rounded-full" style="background-color: var(--warning);"></span>
+            <span id="apiKeyStateText">APIキー設定</span>
+          </button>
+        </div>
+
+        <!-- API Key & Model Config Panel -->
+        <div id="apiConfigBox" class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label for="geminiApiKey" class="block text-xs font-medium text-[var(--muted-foreground)]">
+                Gemini APIキー（このタブのセッション内のみ保持）
+              </label>
+              <div class="relative flex items-center">
+                <input id="geminiApiKey" type="password" placeholder="AIza..." autocomplete="off"
+                  class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] pl-3 pr-14 py-2 text-sm font-mono focus:outline-none focus:border-[var(--primary)]" />
+                <button type="button" id="toggleKeyVisBtn"
+                  class="absolute right-2 px-2 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                  表示
+                </button>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="block text-xs font-medium text-[var(--muted-foreground)]">使用モデル（固定）</div>
+              <div class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] flex items-center justify-between gap-2">
+                <span class="font-medium truncate">Gemini Helium</span>
+                <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold shrink-0">Medium</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copyright Mode Selector Cards -->
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">著作権への配慮モード</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs" id="ocrModeGroup">
+            <label class="ocr-mode-card select-card is-active flex items-start gap-2.5 p-3.5 cursor-pointer">
+              <input type="radio" name="ocrMode" value="original" checked class="accent-[var(--primary)] mt-0.5" />
+              <div class="space-y-1">
+                <div class="font-semibold text-[var(--foreground)]">オリジナル生成モード（推奨）</div>
+                <div class="text-[var(--muted-foreground)] leading-relaxed">
+                  画像からは<strong>英単語（見出し語）のみ</strong>を読み取り、意味とミニフレーズは書籍の表現を使わずGeminiが新規作成します。
+                </div>
+              </div>
+            </label>
+            <label class="ocr-mode-card select-card flex items-start gap-2.5 p-3.5 cursor-pointer">
+              <input type="radio" name="ocrMode" value="personal" class="accent-[var(--primary)] mt-0.5" />
+              <div class="space-y-1">
+                <div class="font-semibold text-[var(--foreground)]">個人学習用メモ（配信不可）</div>
+                <div class="text-[var(--muted-foreground)] leading-relaxed">
+                  自分の復習用として抽出します。「個人用」バッジが付き、外部配信・共有時の除外対象になります。
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Drag & Drop / Camera Upload Zone -->
+        <div class="space-y-3">
+          <label id="ocrDropzone" class="dropzone block p-5 text-center cursor-pointer">
+            <input id="ocrImageInput" type="file" accept="image/*" multiple class="hidden" />
+            <div class="flex flex-col items-center gap-1.5">
+              <svg class="w-7 h-7 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <div class="text-sm font-semibold text-[var(--foreground)]">クリックして画像を選択・撮影</div>
+              <div class="text-xs text-[var(--muted-foreground)]">または画像をここにドラッグ＆ドロップ（複数枚OK）</div>
+            </div>
+          </label>
+
+          <!-- Selected Thumbnails -->
+          <div id="ocrPreviewThumbs" class="hidden flex flex-wrap gap-2.5"></div>
+
+          <!-- Stage Destination & Run Button -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+            <div class="flex items-center gap-2">
+              <label for="ocrStageSelect" class="text-xs text-[var(--muted-foreground)] shrink-0">登録先:</label>
+              <select id="ocrStageSelect" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm">
+                <option value="1">Stage 1（基礎）</option>
+                <option value="2">Stage 2（標準）</option>
+                <option value="3">Stage 3（応用）</option>
+                <option value="4">Stage 4（難関・上級）</option>
+                <option value="5">Stage 5（多義語）</option>
+              </select>
+            </div>
+
+            <button type="button" id="runOcrBtn" disabled
+              class="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 disabled:opacity-40 inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed">
+              <span id="runOcrSpinner" class="spinner hidden"></span>
+              <span id="runOcrBtnText">画像から単語を抽出する</span>
+            </button>
+          </div>
+
+          <div id="ocrStatus" class="hidden text-xs px-3.5 py-2.5 rounded-lg border bg-[var(--background)]"></div>
+        </div>
+
+        <!-- Extracted Preview Editor -->
+        <div id="ocrResultBox" class="hidden space-y-3 pt-4 border-t border-[var(--border)]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-sm font-semibold">抽出結果の確認・編集</div>
+            <div class="flex items-center gap-2 text-xs">
+              <button type="button" id="ocrSelectAllBtn" class="text-[var(--link)] hover:underline cursor-pointer">全選択</button>
+              <span class="text-[var(--muted-foreground)]">/</span>
+              <button type="button" id="ocrClearAllBtn" class="text-[var(--link)] hover:underline cursor-pointer">全解除</button>
+            </div>
+          </div>
+
+          <div id="ocrResultList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <span id="ocrSelectedCount" class="text-xs text-[var(--muted-foreground)] tabular-nums">選択中: 0件</span>
+            <button type="button" id="ocrCommitBtn"
+              class="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+              選択した単語を単語帳に追加
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-PANEL 2: SINGLE WORD ADD & DATA MANAGEMENT -->
+      <div id="subpanel-single" class="hidden space-y-4 animate-in">
+        <div class="surface-card p-5 sm:p-6 space-y-4">
+          <div class="space-y-1">
+            <h2 class="text-base font-semibold">単語を1語ずつ追加・上書き</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">同じ英単語がすでにある場合は内容が更新されます。</p>
+          </div>
+
+          <form id="addWordForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1">
+              <label for="newEn" class="block text-xs font-medium text-[var(--muted-foreground)]">英単語 <span style="color: var(--error)">*</span></label>
+              <input id="newEn" required placeholder="例: achieve"
+                class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="space-y-1">
+              <label for="newJa" class="block text-xs font-medium text-[var(--muted-foreground)]">日本語の意味 <span style="color: var(--error)">*</span></label>
+              <input id="newJa" required placeholder="例: 〜を達成する"
+                class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="space-y-1">
+              <label for="newPhrase" class="block text-xs font-medium text-[var(--muted-foreground)]">ミニフレーズ（任意）</label>
+              <input id="newPhrase" placeholder="例: achieve our goal"
+                class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="space-y-1">
+              <label for="newPhraseJa" class="block text-xs font-medium text-[var(--muted-foreground)]">フレーズ訳（任意）</label>
+              <input id="newPhraseJa" placeholder="例: 目標を達成する"
+                class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div class="space-y-1">
+              <label for="newStage" class="block text-xs font-medium text-[var(--muted-foreground)]">ステージ</label>
+              <select id="newStage" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
+                <option value="1">Stage 1（基礎）</option>
+                <option value="2">Stage 2（標準）</option>
+                <option value="3">Stage 3（応用）</option>
+                <option value="4">Stage 4（難関）</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="newPos" class="block text-xs font-medium text-[var(--muted-foreground)]">品詞</label>
+              <select id="newPos" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
+                <option value="動詞">動詞</option>
+                <option value="名詞">名詞</option>
+                <option value="形容詞">形容詞</option>
+                <option value="副詞">副詞</option>
+                <option value="その他">その他</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+              <span id="addMsg" class="text-xs font-medium" style="color: var(--success)"></span>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+                単語帳へ保存
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Safe Reset Card (no browser confirm dependency) -->
+        <div class="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="text-sm font-semibold">初期データのリセット</div>
+            <div class="text-xs text-[var(--muted-foreground)]">追加した単語を削除し、初期収録のオリジナル80語に戻します。</div>
+            <div id="resetMsg" class="text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="resetDataBtn"
+              class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--error)] cursor-pointer"
+              style="color: var(--error);">
+              初期データに戻す
+            </button>
+            <div id="resetConfirmGroup" class="hidden flex items-center gap-2">
+              <button type="button" id="resetConfirmYesBtn"
+                class="px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
+                style="background-color: var(--error); color: var(--background);">
+                本当に戻す
+              </button>
+              <button type="button" id="resetConfirmNoBtn"
+                class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] cursor-pointer">
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Original sample vocabulary dataset (high-frequency university entrance exam level)
+    const DEFAULT_WORDS = [
+      // Stage 1 (Basic / Core)
+      { en: "achieve", ja: "〜を達成する", stage: 1, pos: "動詞", phrase: "achieve our goal", phraseJa: "目標を達成する" },
+      { en: "affect", ja: "〜に影響を与える", stage: 1, pos: "動詞", phrase: "affect the climate", phraseJa: "気候に影響を与える" },
+      { en: "afford", ja: "〜する余裕がある", stage: 1, pos: "動詞", phrase: "can afford to buy it", phraseJa: "それを買う余裕がある" },
+      { en: "approach", ja: "〜に近づく、取り組む", stage: 1, pos: "動詞", phrase: "approach the station", phraseJa: "駅に近づく" },
+      { en: "avoid", ja: "〜を避ける", stage: 1, pos: "動詞", phrase: "avoid making mistakes", phraseJa: "間違いを避ける" },
+      { en: "benefit", ja: "利益、〜の役に立つ", stage: 1, pos: "名詞", phrase: "for the benefit of all", phraseJa: "みんなの利益のために" },
+      { en: "consider", ja: "〜をよく考える、みなす", stage: 1, pos: "動詞", phrase: "consider his advice", phraseJa: "彼の助言を検討する" },
+      { en: "create", ja: "〜を創り出す", stage: 1, pos: "動詞", phrase: "create new opportunities", phraseJa: "新しい機会を創り出す" },
+      { en: "debate", ja: "討論、〜について議論する", stage: 1, pos: "名詞", phrase: "a lively debate", phraseJa: "活発な討論" },
+      { en: "describe", ja: "〜を描写する、説明する", stage: 1, pos: "動詞", phrase: "describe the scene", phraseJa: "その光景を描写する" },
+      { en: "develop", ja: "〜を発展させる、開発する", stage: 1, pos: "動詞", phrase: "develop good habits", phraseJa: "良い習慣を身につける" },
+      { en: "encourage", ja: "〜を励ます、促す", stage: 1, pos: "動詞", phrase: "encourage her to try", phraseJa: "彼女に挑戦するよう励ます" },
+      { en: "environment", ja: "環境", stage: 1, pos: "名詞", phrase: "protect the environment", phraseJa: "環境を守る" },
+      { en: "exist", ja: "存在する", stage: 1, pos: "動詞", phrase: "life exists on Earth", phraseJa: "地球上に生命は存在する" },
+      { en: "familiar", ja: "よく知っている、馴染みのある", stage: 1, pos: "形容詞", phrase: "be familiar with it", phraseJa: "それをよく知っている" },
+      { en: "improve", ja: "〜を改善する、向上させる", stage: 1, pos: "動詞", phrase: "improve your skills", phraseJa: "スキルを向上させる" },
+      { en: "include", ja: "〜を含む", stage: 1, pos: "動詞", phrase: "tax is included", phraseJa: "税金が含まれている" },
+      { en: "increase", ja: "増加する、〜を増やす", stage: 1, pos: "動詞", phrase: "increase in number", phraseJa: "数が増加する" },
+      { en: "maintain", ja: "〜を維持する、主張する", stage: 1, pos: "動詞", phrase: "maintain good health", phraseJa: "健康を維持する" },
+      { en: "prevent", ja: "〜を妨げる、防ぐ", stage: 1, pos: "動詞", phrase: "prevent accidents", phraseJa: "事故を防ぐ" },
+
+      // Stage 2 (Standard)
+      { en: "acquire", ja: "〜を習得する、獲得する", stage: 2, pos: "動詞", phrase: "acquire a new language", phraseJa: "新しい言語を習得する" },
+      { en: "adapt", ja: "〜に適応する", stage: 2, pos: "動詞", phrase: "adapt to sudden changes", phraseJa: "急激な変化に適応する" },
+      { en: "adopt", ja: "〜を採用する、養子にする", stage: 2, pos: "動詞", phrase: "adopt a new method", phraseJa: "新しい方法を採用する" },
+      { en: "analyze", ja: "〜を分析する", stage: 2, pos: "動詞", phrase: "analyze the survey data", phraseJa: "調査データを分析する" },
+      { en: "appropriate", ja: "適切な", stage: 2, pos: "形容詞", phrase: "an appropriate response", phraseJa: "適切な反応" },
+      { en: "assume", ja: "〜と思い込む、引き受ける", stage: 2, pos: "動詞", phrase: "assume responsibility", phraseJa: "責任を引き受ける" },
+      { en: "concept", ja: "概念", stage: 2, pos: "名詞", phrase: "a basic concept", phraseJa: "基本的な概念" },
+      { en: "consequence", ja: "結果、重大さ", stage: 2, pos: "名詞", phrase: "suffer the consequences", phraseJa: "結果の報いを受ける" },
+      { en: "contribute", ja: "貢献する、寄付する", stage: 2, pos: "動詞", phrase: "contribute to society", phraseJa: "社会に貢献する" },
+      { en: "convince", ja: "〜を納得させる、確信させる", stage: 2, pos: "動詞", phrase: "convince him of the truth", phraseJa: "彼に真実を納得させる" },
+      { en: "define", ja: "〜を定義する", stage: 2, pos: "動詞", phrase: "define the term clearly", phraseJa: "その用語を明確に定義する" },
+      { en: "distinguish", ja: "〜を区別する", stage: 2, pos: "動詞", phrase: "distinguish A from B", phraseJa: "AとBを区別する" },
+      { en: "efficient", ja: "効率的な", stage: 2, pos: "形容詞", phrase: "an efficient system", phraseJa: "効率的な仕組み" },
+      { en: "essential", ja: "不可欠な、本質的な", stage: 2, pos: "形容詞", phrase: "essential to our lives", phraseJa: "私たちの生活に不可欠な" },
+      { en: "establish", ja: "〜を設立する、確立する", stage: 2, pos: "動詞", phrase: "establish a rule", phraseJa: "規則を確立する" },
+      { en: "evaluate", ja: "〜を評価する", stage: 2, pos: "動詞", phrase: "evaluate the result", phraseJa: "結果を評価する" },
+      { en: "evidence", ja: "証拠", stage: 2, pos: "名詞", phrase: "scientific evidence", phraseJa: "科学的な証拠" },
+      { en: "generate", ja: "〜を生み出す、発生させる", stage: 2, pos: "動詞", phrase: "generate electricity", phraseJa: "電気を起こす" },
+      { en: "indicate", ja: "〜を指し示す", stage: 2, pos: "動詞", phrase: "the graph indicates that...", phraseJa: "グラフは〜を示している" },
+      { en: "significant", ja: "重要な、かなりの", stage: 2, pos: "形容詞", phrase: "a significant difference", phraseJa: "大きな違い" },
+
+      // Stage 3 (Advanced)
+      { en: "abundant", ja: "豊富な", stage: 3, pos: "形容詞", phrase: "abundant natural resources", phraseJa: "豊富な天然資源" },
+      { en: "acknowledge", ja: "〜を認める、感謝する", stage: 3, pos: "動詞", phrase: "acknowledge the mistake", phraseJa: "間違いを認める" },
+      { en: "advocate", ja: "〜を擁護する、提唱する", stage: 3, pos: "動詞", phrase: "advocate human rights", phraseJa: "人権を擁護する" },
+      { en: "ambiguous", ja: "曖昧な", stage: 3, pos: "形容詞", phrase: "an ambiguous statement", phraseJa: "曖昧な発言" },
+      { en: "attribute", ja: "〜のせいにする、特性", stage: 3, pos: "動詞", phrase: "attribute success to effort", phraseJa: "成功を努力のおかげと考える" },
+      { en: "comprehensive", ja: "包括的な、総合的な", stage: 3, pos: "形容詞", phrase: "a comprehensive study", phraseJa: "包括的な研究" },
+      { en: "contradict", ja: "〜と矛盾する", stage: 3, pos: "動詞", phrase: "contradict the facts", phraseJa: "事実と矛盾する" },
+      { en: "deteriorate", ja: "悪化する", stage: 3, pos: "動詞", phrase: "weather conditions deteriorate", phraseJa: "天候が悪化する" },
+      { en: "diminish", ja: "減少する、〜を弱める", stage: 3, pos: "動詞", phrase: "diminish the risk", phraseJa: "リスクを減らす" },
+      { en: "elaborate", ja: "精巧な、詳しく述べる", stage: 3, pos: "形容詞", phrase: "elaborate on the plan", phraseJa: "計画について詳しく述べる" },
+      { en: "enhance", ja: "〜を高める、強化する", stage: 3, pos: "動詞", phrase: "enhance memory", phraseJa: "記憶力を高める" },
+      { en: "inevitable", ja: "避けられない、必然的な", stage: 3, pos: "形容詞", phrase: "an inevitable outcome", phraseJa: "避けられない結果" },
+      { en: "manipulate", ja: "〜を巧みに操る", stage: 3, pos: "動詞", phrase: "manipulate public opinion", phraseJa: "世論を操作する" },
+      { en: "obstacle", ja: "障害物、妨げ", stage: 3, pos: "名詞", phrase: "overcome an obstacle", phraseJa: "障害を乗り越える" },
+      { en: "phenomenon", ja: "現象", stage: 3, pos: "名詞", phrase: "a natural phenomenon", phraseJa: "自然現象" },
+      { en: "predominant", ja: "優勢な、目立った", stage: 3, pos: "形容詞", phrase: "the predominant view", phraseJa: "支配的な見解" },
+      { en: "reluctant", ja: "気が進まない", stage: 3, pos: "形容詞", phrase: "be reluctant to speak", phraseJa: "話すことに気が進まない" },
+      { en: "sophisticated", ja: "洗練された、高度な", stage: 3, pos: "形容詞", phrase: "sophisticated technology", phraseJa: "高度な技術" },
+      { en: "substantial", ja: "かなりの、実質的な", stage: 3, pos: "形容詞", phrase: "a substantial amount", phraseJa: "かなりの量" },
+      { en: "vulnerable", ja: "傷つきやすい、脆弱な", stage: 3, pos: "形容詞", phrase: "vulnerable to criticism", phraseJa: "批判に対して弱い" },
+
+      // Stage 4 (Advanced / Difficult)
+      { en: "compromise", ja: "妥協する、〜を損なう", stage: 4, pos: "動詞", phrase: "reach a compromise", phraseJa: "妥協に達する" },
+      { en: "preserve", ja: "〜を保存する、保護する", stage: 4, pos: "動詞", phrase: "preserve old traditions", phraseJa: "古い伝統を保存する" },
+      { en: "resolve", ja: "〜を解決する、決心する", stage: 4, pos: "動詞", phrase: "resolve the conflict", phraseJa: "対立を解決する" },
+      { en: "reflect", ja: "〜を反映する、熟考する", stage: 4, pos: "動詞", phrase: "reflect on the past", phraseJa: "過去を振り返って熟考する" },
+      { en: "appreciate", ja: "〜の真価を認める、感謝する", stage: 4, pos: "動詞", phrase: "appreciate fine art", phraseJa: "優れた芸術を鑑賞・評価する" },
+      { en: "conduct", ja: "〜を実施する、振る舞い", stage: 4, pos: "動詞", phrase: "conduct an experiment", phraseJa: "実験を実施する" },
+      { en: "secure", ja: "〜を確保する、安全な", stage: 4, pos: "動詞", phrase: "secure enough funding", phraseJa: "十分な資金を確保する" },
+      { en: "range", ja: "範囲、〜にわたる", stage: 4, pos: "名詞", phrase: "a wide range of topics", phraseJa: "幅広い話題" },
+
+      // Stage 5 (Polysemous / 多義語)
+      { en: "address", ja: "〜に対処する、演説する、住所", stage: 5, pos: "動詞", phrase: "address the urgent issue", phraseJa: "緊急の課題に対処する" },
+      { en: "credit", ja: "功績、信用、単位", stage: 5, pos: "名詞", phrase: "take credit for the idea", phraseJa: "そのアイデアを自分の功績とする" },
+      { en: "fine", ja: "罰金、繊細な、素晴らしい", stage: 5, pos: "名詞", phrase: "pay a heavy fine", phraseJa: "多額の罰金を払う" },
+      { en: "issue", ja: "問題、発行する、号", stage: 5, pos: "名詞", phrase: "issue a warning", phraseJa: "警告を発する" },
+      { en: "object", ja: "反対する、物体、目的", stage: 5, pos: "動詞", phrase: "object to the proposal", phraseJa: "その提案に反対する" },
+      { en: "observe", ja: "〜を観察する、守る、述べる", stage: 5, pos: "動詞", phrase: "observe the traffic rules", phraseJa: "交通規則を守る" },
+      { en: "present", ja: "提示する、出席した、現在の", stage: 5, pos: "動詞", phrase: "present the findings", phraseJa: "調査結果を提示する" },
+      { en: "stand", ja: "〜に耐える、立場、屋台", stage: 5, pos: "動詞", phrase: "cannot stand the noise", phraseJa: "その騒音に耐えられない" },
+      { en: "strike", ja: "〜の心を打つ、ストライキ、打つ", stage: 5, pos: "動詞", phrase: "strike a balance", phraseJa: "バランスを取る" },
+      { en: "subject", ja: "〜の対象となる、主題、科目", stage: 5, pos: "形容詞", phrase: "be subject to change", phraseJa: "変更されることがある" },
+      { en: "term", ja: "期間、用語、条件", stage: 5, pos: "名詞", phrase: "come to terms with it", phraseJa: "それを受け入れる" },
+      { en: "treat", ja: "〜を扱う、治療する、ごちそう", stage: 5, pos: "動詞", phrase: "treat patients kindly", phraseJa: "患者を親切に扱う" }
+    ];
+
+    const STAGE_META = [
+      { id: "all", title: "すべての範囲", sub: "全ステージ横断" },
+      { id: "1", title: "Stage 1", sub: "基礎・頻出コア" },
+      { id: "2", title: "Stage 2", sub: "標準・共通テスト" },
+      { id: "3", title: "Stage 3", sub: "応用・難関大" },
+      { id: "4", title: "Stage 4", sub: "難関・上級" },
+      { id: "5", title: "Stage 5", sub: "多義語" },
+      { id: "weak", title: "★ 苦手のみ", sub: "要復習リスト" }
+    ];
+
+    const STORAGE_KEY_WORDS = "sisutan_trainer_words_v1";
+    const STORAGE_KEY_STATS = "sisutan_trainer_stats_v1";
+
+    // Application State
+    let words = [];
+    let stats = {};
+
+    let setupState = {
+      stages: ["all"],
+      mode: "choice",
+      direction: "en-ja",
+      count: "10",
+      customCount: 15,
+      timeLimit: 3,
+      showPhrase: true,
+      autoSpeak: true,
+      autoNext: true
+    };
+
+    let autoNextTimer = null;
+    let questionTimerId = null;
+    let questionDeadline = 0;
+
+    function clearAutoNextTimer() {
+      if (autoNextTimer !== null) {
+        clearTimeout(autoNextTimer);
+        autoNextTimer = null;
+      }
+    }
+
+    function clearQuestionTimer() {
+      if (questionTimerId !== null) {
+        clearInterval(questionTimerId);
+        questionTimerId = null;
+      }
+    }
+
+    let session = {
+      active: false,
+      mode: "choice",
+      direction: "en-ja",
+      showPhrase: true,
+      autoSpeak: true,
+      autoNext: true,
+      timeLimit: 3,
+      queue: [],
+      results: [], // { word, correct }
+      index: 0,
+      correct: 0,
+      streak: 0,
+      maxStreak: 0,
+      missed: [],
+      answered: false
+    };
+
+    let wordListState = {
+      filter: "all",
+      limit: 50,
+      pendingDeleteKey: null
+    };
+
+    let reviewShowAll = false;
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+
+    function normalizeKey(en) {
+      return String(en || "").trim().toLowerCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function highlightWordInPhrase(phrase, targetWord) {
+      if (!phrase) return "";
+      const cleanWord = String(targetWord || "").trim();
+      if (!cleanWord || cleanWord.length < 3) return escapeHtml(phrase);
+      // Match word or simple inflected forms (e.g. exist -> exists, include -> included)
+      const stem = cleanWord.endsWith("e") && cleanWord.length > 4
+        ? cleanWord.slice(0, -1)
+        : cleanWord;
+      const escapedStem = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(`\\b(${escapedStem}[a-zA-Z]{0,4})\\b`, "gi");
+      let lastIdx = 0;
+      let out = "";
+      let match;
+      while ((match = regex.exec(phrase)) !== null) {
+        out += escapeHtml(phrase.slice(lastIdx, match.index));
+        out += `<span class="phrase-hl">${escapeHtml(match[1])}</span>`;
+        lastIdx = regex.lastIndex;
+      }
+      out += escapeHtml(phrase.slice(lastIdx));
+      return out;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function loadData() {
+      try {
+        const savedWords = JSON.parse(localStorage.getItem(STORAGE_KEY_WORDS));
+        words = Array.isArray(savedWords) && savedWords.length > 0
+          ? savedWords
+          : DEFAULT_WORDS.map(w => ({ ...w }));
+      } catch {
+        words = DEFAULT_WORDS.map(w => ({ ...w }));
+      }
+      try {
+        const savedStats = JSON.parse(localStorage.getItem(STORAGE_KEY_STATS));
+        stats = savedStats && typeof savedStats === "object" ? savedStats : {};
+      } catch {
+        stats = {};
+      }
+    }
+
+    function saveWords() {
+      localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(words));
+    }
+
+    function saveStats() {
+      localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(stats));
+    }
+
+    function getStat(word) {
+      const key = normalizeKey(word.en);
+      if (!stats[key]) {
+        stats[key] = { correct: 0, wrong: 0, weak: false };
+      }
+      return stats[key];
+    }
+
+    function getFilteredPool(stageVal) {
+      const list = Array.isArray(stageVal) ? stageVal : [stageVal];
+      if (list.includes("all")) return [...words];
+      const includeWeak = list.includes("weak");
+      const stageNums = new Set(list.filter(s => s !== "weak").map(Number));
+      return words.filter(w => {
+        if (stageNums.has(Number(w.stage))) return true;
+        if (includeWeak && getStat(w).weak) return true;
+        return false;
+      });
+    }
+
+    function toggleStageSelection(stageId) {
+      if (stageId === "all") {
+        setupState.stages = ["all"];
+      } else {
+        const current = setupState.stages.filter(s => s !== "all");
+        const idx = current.indexOf(stageId);
+        if (idx >= 0) {
+          current.splice(idx, 1);
+          setupState.stages = current.length > 0 ? current : ["all"];
+        } else {
+          current.push(stageId);
+          // Keep logical display order matching STAGE_META
+          const order = STAGE_META.map(m => m.id);
+          current.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+          setupState.stages = current;
+        }
+      }
+      $("setupWarning").classList.add("hidden");
+      renderStageCards();
+      updateSetupSummary();
+    }
+
+    function formatSelectedStagesLabel() {
+      const list = setupState.stages;
+      if (list.includes("all") || list.length === 0) return "すべての範囲";
+      return list
+        .map(id => {
+          const meta = STAGE_META.find(s => s.id === id);
+          return meta ? meta.title : id;
+        })
+        .join(" + ");
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const uttr = new SpeechSynthesisUtterance(text);
+        uttr.lang = "en-US";
+        uttr.rate = 0.95;
+        window.speechSynthesis.speak(uttr);
+      } catch { /* ignore */ }
+    }
+
+    // ==================== HEADER & SETUP RENDERING ====================
+    function updateAllStatsUI() {
+      const weakCount = words.filter(w => getStat(w).weak).length;
+      $("headerTotalBadge").textContent = `収録 ${words.length}語`;
+      $("headerWeakBadge").textContent = `苦手 ${weakCount}語`;
+
+      // Quick weak review banner on setup screen
+      $("weakQuickBanner").classList.toggle("hidden", weakCount === 0);
+      $("weakBannerCount").textContent = String(weakCount);
+
+      renderStageCards();
+      updateSetupSummary();
+    }
+
+    function renderStageCards() {
+      const grid = $("stageCardsGrid");
+      grid.innerHTML = "";
+
+      STAGE_META.forEach(meta => {
+        const pool = getFilteredPool(meta.id);
+        const isActive = setupState.stages.includes(meta.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "checkbox");
+        btn.setAttribute("aria-checked", String(isActive));
+        const spanClass = meta.id === "all" ? "col-span-2" : "";
+        btn.className = `select-card ${spanClass} p-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer ${isActive ? "is-active" : ""}`;
+
+        const titleColor = meta.id === "weak" && !isActive ? "color: var(--foreground);" : "";
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5 w-full">
+            <span class="text-xs sm:text-sm font-bold truncate" style="${titleColor}">${escapeHtml(meta.title)}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs tabular-nums font-semibold shrink-0"
+                  style="background-color: color-mix(in srgb, var(--foreground) 7%, var(--card)); color: var(--foreground);">
+              ${pool.length}語
+            </span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(meta.sub)}</div>
+        `;
+        btn.addEventListener("click", () => toggleStageSelection(meta.id));
+        grid.appendChild(btn);
+      });
+    }
+
+    function getResolvedCount(poolLen) {
+      if (poolLen <= 0) return 0;
+      if (setupState.count === "all") return poolLen;
+      if (setupState.count === "custom") {
+        const parsed = Math.floor(Number(setupState.customCount));
+        if (!Number.isFinite(parsed) || parsed < 1) return 1;
+        return Math.min(parsed, poolLen);
+      }
+      return Math.min(Number(setupState.count), poolLen);
+    }
+
+    function updateSetupSummary() {
+      const stagesLabel = formatSelectedStagesLabel();
+      const poolLen = getFilteredPool(setupState.stages).length;
+      const modeLabel = setupState.mode === "choice" ? "4択クイズ" : "フラッシュカード";
+      const dirLabel = setupState.direction === "en-ja" ? "英→日" : "日→英";
+      const actualCount = getResolvedCount(poolLen);
+      const timeLabel = setupState.timeLimit > 0 ? `${setupState.timeLimit}秒` : "制限なし";
+      $("customCountInput").max = String(Math.max(1, poolLen));
+      $("customCountHint").textContent = poolLen > 0 ? `（最大 ${poolLen}問）` : "（対象なし）";
+      $("setupSummaryText").textContent = `${stagesLabel} ・ ${modeLabel}（${dirLabel}） ・ ${actualCount}問 ・ ${timeLabel}`;
+    }
+
+    // Main Navigation Tabs
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.setAttribute("aria-selected", String(btn.dataset.tab === tabName));
+      });
+      ["quiz", "words", "import"].forEach(name => {
+        $("panel-" + name).classList.toggle("hidden", name !== tabName);
+      });
+      if (tabName === "words") {
+        renderWordList();
+      }
+    }
+
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    $("headerWeakShortcut").addEventListener("click", () => {
+      wordListState.filter = "weak";
+      wordListState.limit = 50;
+      syncWordFilterChips();
+      switchTab("words");
+    });
+
+    // Segmented Setup Controls
+    document.querySelectorAll(".mode-seg").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setupState.mode = btn.dataset.mode;
+        document.querySelectorAll(".mode-seg").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+        updateSetupSummary();
+      });
+    });
+
+    document.querySelectorAll(".dir-seg").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setupState.direction = btn.dataset.dir;
+        document.querySelectorAll(".dir-seg").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+        updateSetupSummary();
+      });
+    });
+
+    document.querySelectorAll(".count-seg").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setupState.count = btn.dataset.count;
+        document.querySelectorAll(".count-seg").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+        const isCustom = setupState.count === "custom";
+        $("customCountWrap").classList.toggle("hidden", !isCustom);
+        if (isCustom) {
+          $("customCountInput").focus();
+          $("customCountInput").select();
+        }
+        updateSetupSummary();
+      });
+    });
+
+    $("customCountInput").addEventListener("input", (e) => {
+      setupState.customCount = e.target.value;
+      updateSetupSummary();
+    });
+
+    document.querySelectorAll(".time-seg").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setupState.timeLimit = Number(btn.dataset.time) || 0;
+        document.querySelectorAll(".time-seg").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+        updateSetupSummary();
+      });
+    });
+
+    function bindSwitch(id, key) {
+      const el = $(id);
+      el.addEventListener("click", () => {
+        setupState[key] = !setupState[key];
+        el.setAttribute("aria-checked", String(setupState[key]));
+      });
+    }
+    bindSwitch("autoNextSwitch", "autoNext");
+    bindSwitch("phraseSwitch", "showPhrase");
+    bindSwitch("speakSwitch", "autoSpeak");
+
+    $("quickWeakStartBtn").addEventListener("click", () => {
+      setupState.stages = ["weak"];
+      renderStageCards();
+      updateSetupSummary();
+      startSession();
+    });
+
+    // ==================== QUIZ FLOW ====================
+    function showQuizSubView(view) {
+      if (view !== "quizView") {
+        clearAutoNextTimer();
+        clearQuestionTimer();
+      }
+      ["setupView", "quizView", "resultView"].forEach(id => {
+        $(id).classList.toggle("hidden", id !== view);
+      });
+      document.body.classList.toggle("is-studying", view === "quizView");
+    }
+
+    function startSession(customQueue = null) {
+      clearAutoNextTimer();
+      clearQuestionTimer();
+      const { stages, mode, direction, count, showPhrase, autoSpeak, autoNext, timeLimit } = setupState;
+      let pool = customQueue ? [...customQueue] : getFilteredPool(stages);
+
+      if (pool.length === 0) {
+        if (stages.includes("weak")) {
+          $("setupWarning").textContent = stages.length > 1
+            ? "選択されたステージ内に苦手マーク（★）付きの単語がまだありません。"
+            : "苦手マーク（★）付きの単語がまだありません。クイズ中や単語帳タブで★を付けると復習できます。";
+        } else {
+          $("setupWarning").textContent = "選択した範囲に単語がありません。「追加・AI読取」から単語を追加してください。";
+        }
+        $("setupWarning").classList.remove("hidden");
+        return;
+      }
+
+      if (mode === "choice" && words.length < 4) {
+        $("setupWarning").textContent = "4択クイズには最低4語の登録が必要です。フラッシュカードを選ぶか単語を追加してください。";
+        $("setupWarning").classList.remove("hidden");
+        return;
+      }
+
+      $("setupWarning").classList.add("hidden");
+      pool = shuffle(pool);
+      if (!customQueue && count !== "all") {
+        pool = pool.slice(0, getResolvedCount(pool.length));
+      }
+
+      session = {
+        active: true,
+        mode,
+        direction,
+        showPhrase,
+        autoSpeak,
+        autoNext,
+        timeLimit,
+        queue: pool,
+        results: [],
+        index: 0,
+        correct: 0,
+        streak: 0,
+        maxStreak: 0,
+        missed: [],
+        answered: false
+      };
+
+      showQuizSubView("quizView");
+      $("choiceCard").classList.toggle("hidden", mode !== "choice");
+      $("flashcardCard").classList.toggle("hidden", mode !== "flashcard");
+      renderCurrentQuestion();
+    }
+
+    function updateProgressUI() {
+      const total = session.queue.length;
+      const current = Math.min(session.index + 1, total);
+      $("progressLabel").textContent = `${current} / ${total}`;
+      $("streakLabel").textContent = `連続 ${session.streak}`;
+      $("scoreLabel").textContent = `正解 ${session.correct}`;
+      $("progressBar").style.width = `${(session.index / total) * 100}%`;
+    }
+
+    function updateStarUI(word) {
+      const isWeak = getStat(word).weak;
+      [$("starIcon"), $("fcStarIcon")].forEach(icon => {
+        icon.textContent = isWeak ? "★" : "☆";
+        icon.style.color = isWeak ? "var(--warning)" : "inherit";
+      });
+      $("starText").textContent = isWeak ? "苦手中" : "苦手";
+      $("fcStarText").textContent = isWeak ? "苦手中" : "苦手";
+      [$("starBtn"), $("fcStarBtn")].forEach(btn => {
+        btn.style.borderColor = isWeak ? "var(--warning)" : "";
+      });
+    }
+
+    function toggleCurrentStar() {
+      if (!session.active) return;
+      const word = session.queue[session.index];
+      if (!word) return;
+      const st = getStat(word);
+      st.weak = !st.weak;
+      saveStats();
+      updateStarUI(word);
+      updateAllStatsUI();
+    }
+
+    function buildChoices(correctWord) {
+      const others = words.filter(w => normalizeKey(w.en) !== normalizeKey(correctWord.en));
+      const samePos = shuffle(others.filter(w => w.pos === correctWord.pos));
+      const rest = shuffle(others.filter(w => w.pos !== correctWord.pos));
+      const distractors = [...samePos, ...rest].slice(0, 3);
+      return shuffle([correctWord, ...distractors]);
+    }
+
+    function applySourceBadge(el, source) {
+      if (source === "personal") {
+        el.textContent = "個人用";
+        el.style.border = "1px solid var(--warning)";
+        el.style.color = "var(--warning)";
+        el.style.backgroundColor = "transparent";
+        el.classList.remove("hidden");
+      } else if (source === "original") {
+        el.textContent = "AI生成";
+        el.style.border = "none";
+        el.style.backgroundColor = "var(--secondary)";
+        el.style.color = "var(--secondary-foreground)";
+        el.classList.remove("hidden");
+      } else {
+        el.classList.add("hidden");
+      }
+    }
+
+    function updateTimerUI(remainingMs, totalMs) {
+      const ratio = totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
+      const secs = Math.max(0, remainingMs / 1000).toFixed(1);
+      const badge = $("timerBadge");
+      const bar = $("timerBar");
+
+      badge.textContent = `${secs}s`;
+      bar.style.width = `${ratio * 100}%`;
+
+      if (remainingMs <= 1500) {
+        bar.style.backgroundColor = "var(--error)";
+        badge.style.borderColor = "var(--error)";
+        badge.style.color = "var(--error)";
+      } else if (remainingMs <= 2500) {
+        bar.style.backgroundColor = "var(--warning)";
+        badge.style.borderColor = "var(--warning)";
+        badge.style.color = "var(--warning)";
+      } else {
+        bar.style.backgroundColor = "var(--primary)";
+        badge.style.borderColor = "var(--border)";
+        badge.style.color = "var(--foreground)";
+      }
+    }
+
+    function handleQuestionTimeout() {
+      clearQuestionTimer();
+      if (!session.active) return;
+
+      const currentWord = session.queue[session.index];
+      if (!currentWord) return;
+
+      if (session.mode === "flashcard") {
+        $("flashcardInner").classList.add("is-flipped");
+        $("timerBadge").textContent = "時間切れ";
+        $("timerBadge").style.borderColor = "var(--warning)";
+        $("timerBadge").style.color = "var(--warning)";
+        $("timerBar").style.width = "0%";
+        return;
+      }
+
+      if (session.answered) return;
+      session.answered = true;
+      clearAutoNextTimer();
+
+      const st = getStat(currentWord);
+      st.wrong += 1;
+      st.weak = true;
+      session.streak = 0;
+      session.missed.push(currentWord);
+      session.results.push({ word: currentWord, correct: false });
+      saveStats();
+      updateAllStatsUI();
+      updateStarUI(currentWord);
+
+      const correctKey = normalizeKey(currentWord.en);
+      document.querySelectorAll("#choicesGrid .choice-btn").forEach(btn => {
+        btn.disabled = true;
+        btn.classList.remove("cursor-pointer");
+        const idxBadge = btn.querySelector(".choice-index");
+        if (btn.dataset.en === correctKey) {
+          btn.classList.add("is-correct");
+          if (idxBadge) idxBadge.textContent = "✓";
+        } else {
+          btn.classList.add("is-dimmed");
+        }
+      });
+
+      const fb = $("feedbackArea");
+      fb.style.borderColor = "var(--error)";
+      fb.style.backgroundColor = "color-mix(in srgb, var(--error) 10%, var(--card))";
+      $("feedbackIdleHint").classList.add("hidden");
+      $("feedbackContent").classList.remove("hidden");
+      $("feedbackStatus").textContent = "時間切れ（苦手マークに追加）";
+      $("feedbackStatus").style.color = "var(--error)";
+      $("feedbackDetail").innerHTML = `<strong>${escapeHtml(currentWord.en)}</strong> : ${escapeHtml(currentWord.ja)}`;
+      $("nextBtn").classList.remove("hidden");
+      $("nextBtn").textContent = session.index + 1 >= session.queue.length ? "結果 →" : "次へ →";
+      $("speakBtn").classList.remove("hidden");
+      $("timerBar").style.width = "0%";
+      updateTimerUI(0, session.timeLimit * 1000);
+      updateProgressUI();
+    }
+
+    function startQuestionTimer() {
+      clearQuestionTimer();
+      const limitSec = Number(session.timeLimit) || 0;
+      const enabled = limitSec > 0;
+      $("timerBadge").classList.toggle("hidden", !enabled);
+      $("timerBarWrap").classList.toggle("hidden", !enabled);
+      if (!enabled) return;
+
+      const totalMs = limitSec * 1000;
+      questionDeadline = Date.now() + totalMs;
+      updateTimerUI(totalMs, totalMs);
+
+      questionTimerId = setInterval(() => {
+        if (!session.active) {
+          clearQuestionTimer();
+          return;
+        }
+        const remaining = questionDeadline - Date.now();
+        if (remaining <= 0) {
+          handleQuestionTimeout();
+        } else {
+          updateTimerUI(remaining, totalMs);
+        }
+      }, 60);
+    }
+
+    function renderCurrentQuestion() {
+      clearQuestionTimer();
+      const word = session.queue[session.index];
+      if (!word) {
+        finishSession();
+        return;
+      }
+      session.answered = false;
+      updateProgressUI();
+      updateStarUI(word);
+
+      if (session.mode === "choice") {
+        $("qStageBadge").textContent = `Stage ${word.stage || 1}`;
+        $("qPosBadge").textContent = word.pos || "単語";
+        applySourceBadge($("qSourceBadge"), word.source);
+
+        // Reset fixed-height feedback slot to idle state
+        const fb = $("feedbackArea");
+        fb.style.borderColor = "var(--border)";
+        fb.style.backgroundColor = "var(--background)";
+        $("feedbackIdleHint").classList.remove("hidden");
+        $("feedbackContent").classList.add("hidden");
+        $("nextBtn").classList.add("hidden");
+
+        if (session.direction === "en-ja") {
+          $("qDirectionHint").textContent = "正しい日本語の意味を選んでください";
+          $("qPrompt").textContent = word.en;
+          const hasPhrase = session.showPhrase && Boolean(word.phrase);
+          $("qPhraseWrap").classList.toggle("invisible", !hasPhrase);
+          $("qPhrase").innerHTML = hasPhrase ? highlightWordInPhrase(word.phrase, word.en) : "&nbsp;";
+          $("speakBtn").classList.remove("hidden");
+          if (session.autoSpeak) speakText(word.en);
+        } else {
+          $("qDirectionHint").textContent = "意味に当てはまる英単語を選んでください";
+          $("qPrompt").textContent = word.ja;
+          const hasPhraseJa = session.showPhrase && Boolean(word.phraseJa);
+          $("qPhraseWrap").classList.toggle("invisible", !hasPhraseJa);
+          $("qPhrase").textContent = hasPhraseJa ? word.phraseJa : "\u00A0";
+          $("speakBtn").classList.add("hidden");
+        }
+
+        const options = buildChoices(word);
+        const grid = $("choicesGrid");
+        grid.innerHTML = "";
+        options.forEach((opt, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.en = normalizeKey(opt.en);
+          btn.className = "choice-btn min-h-[46px] sm:min-h-[52px] w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 sm:gap-3 cursor-pointer";
+          const label = session.direction === "en-ja" ? opt.ja : opt.en;
+          btn.innerHTML = `
+            <span class="choice-index">${i + 1}</span>
+            <span class="text-sm sm:text-base font-medium leading-snug break-words flex-1">${escapeHtml(label)}</span>
+          `;
+          btn.addEventListener("click", () => handleChoiceAnswer(opt, btn));
+          grid.appendChild(btn);
+        });
+      } else {
+        // Flashcard
+        $("fcStageBadge").textContent = `Stage ${word.stage || 1}`;
+        $("fcPosBadge").textContent = word.pos || "単語";
+        $("flashcardInner").classList.remove("is-flipped");
+
+        if (session.direction === "en-ja") {
+          $("fcFrontMain").textContent = word.en;
+          const hasPhrase = session.showPhrase && Boolean(word.phrase);
+          $("fcFrontSubWrap").classList.toggle("hidden", !hasPhrase);
+          if (hasPhrase) {
+            $("fcFrontSub").innerHTML = highlightWordInPhrase(word.phrase, word.en);
+          }
+          $("fcBackWordSub").textContent = `${word.en}（${word.pos || "単語"}）`;
+          $("fcBackMain").textContent = word.ja;
+          if (session.autoSpeak) speakText(word.en);
+        } else {
+          $("fcFrontMain").textContent = word.ja;
+          const hasPhraseJa = session.showPhrase && Boolean(word.phraseJa);
+          $("fcFrontSubWrap").classList.toggle("hidden", !hasPhraseJa);
+          if (hasPhraseJa) {
+            $("fcFrontSub").textContent = word.phraseJa;
+          }
+          $("fcBackWordSub").textContent = `${word.ja}（${word.pos || "単語"}）`;
+          $("fcBackMain").textContent = word.en;
+        }
+
+        $("fcBackPhraseBlock").classList.toggle("hidden", !word.phrase && !word.phraseJa);
+        $("fcBackPhrase").innerHTML = word.phrase ? highlightWordInPhrase(word.phrase, word.en) : "";
+        $("fcBackPhraseJa").textContent = word.phraseJa || "";
+      }
+
+      startQuestionTimer();
+    }
+
+    function handleChoiceAnswer(selectedWord, clickedBtn) {
+      if (session.answered) return;
+      session.answered = true;
+      clearAutoNextTimer();
+      clearQuestionTimer();
+
+      const currentWord = session.queue[session.index];
+      const isCorrect = normalizeKey(selectedWord.en) === normalizeKey(currentWord.en);
+      const st = getStat(currentWord);
+
+      if (isCorrect) {
+        st.correct += 1;
+        session.correct += 1;
+        session.streak += 1;
+        if (session.streak > session.maxStreak) session.maxStreak = session.streak;
+      } else {
+        st.wrong += 1;
+        st.weak = true;
+        session.streak = 0;
+        session.missed.push(currentWord);
+      }
+      session.results.push({ word: currentWord, correct: isCorrect });
+      saveStats();
+      updateAllStatsUI();
+      updateStarUI(currentWord);
+
+      const correctKey = normalizeKey(currentWord.en);
+      document.querySelectorAll("#choicesGrid .choice-btn").forEach(btn => {
+        btn.disabled = true;
+        btn.classList.remove("cursor-pointer");
+        const idxBadge = btn.querySelector(".choice-index");
+        if (btn.dataset.en === correctKey) {
+          btn.classList.add("is-correct");
+          if (idxBadge) idxBadge.textContent = "✓";
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.add("is-wrong");
+          if (idxBadge) idxBadge.textContent = "✕";
+        } else {
+          btn.classList.add("is-dimmed");
+        }
+      });
+
+      const fb = $("feedbackArea");
+      fb.style.borderColor = isCorrect ? "var(--success)" : "var(--error)";
+      fb.style.backgroundColor = isCorrect
+        ? "color-mix(in srgb, var(--success) 10%, var(--card))"
+        : "color-mix(in srgb, var(--error) 10%, var(--card))";
+
+      $("feedbackIdleHint").classList.add("hidden");
+      $("feedbackContent").classList.remove("hidden");
+
+      const willAutoAdvance = isCorrect && session.autoNext;
+      $("feedbackStatus").textContent = isCorrect
+        ? (willAutoAdvance ? "✓ 正解！ 次の問題へ…" : "✓ 正解！")
+        : "✕ 不正解（苦手マークに追加）";
+      $("feedbackStatus").style.color = isCorrect ? "var(--success)" : "var(--error)";
+
+      $("feedbackDetail").innerHTML = `<strong>${escapeHtml(currentWord.en)}</strong> : ${escapeHtml(currentWord.ja)}`;
+
+      $("nextBtn").classList.remove("hidden");
+      $("nextBtn").textContent = session.index + 1 >= session.queue.length ? "結果 →" : "次へ →";
+      $("speakBtn").classList.remove("hidden");
+      updateProgressUI();
+
+      if (willAutoAdvance) {
+        autoNextTimer = setTimeout(() => {
+          autoNextTimer = null;
+          if (session.active) goNext();
+        }, 650);
+      }
+    }
+
+    function handleFlashcardGrade(known) {
+      clearQuestionTimer();
+      const currentWord = session.queue[session.index];
+      if (!currentWord) return;
+      const st = getStat(currentWord);
+      if (known) {
+        st.correct += 1;
+        session.correct += 1;
+        session.streak += 1;
+        if (session.streak > session.maxStreak) session.maxStreak = session.streak;
+      } else {
+        st.wrong += 1;
+        st.weak = true;
+        session.streak = 0;
+        session.missed.push(currentWord);
+      }
+      session.results.push({ word: currentWord, correct: known });
+      saveStats();
+      updateAllStatsUI();
+      goNext();
+    }
+
+    function goNext() {
+      clearAutoNextTimer();
+      clearQuestionTimer();
+      session.index += 1;
+      if (session.index >= session.queue.length) {
+        finishSession();
+      } else {
+        renderCurrentQuestion();
+      }
+    }
+
+    function renderReviewList() {
+      const listEl = $("reviewList");
+      listEl.innerHTML = "";
+
+      const items = reviewShowAll
+        ? session.results
+        : session.results.filter(r => !r.correct);
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="py-6 px-4 text-center text-xs sm:text-sm font-medium" style="color: var(--success);">
+            間違えた単語はありません！すべて正解です。
+          </div>
+        `;
+        return;
+      }
+
+      items.forEach(({ word, correct }) => {
+        const st = getStat(word);
+        const row = document.createElement("div");
+        row.className = "px-4 py-3 flex items-center justify-between gap-3 bg-[var(--background)]";
+        row.innerHTML = `
+          <div class="flex items-start gap-2.5 min-w-0">
+            <button type="button" class="rev-star text-base leading-none mt-0.5 cursor-pointer shrink-0"
+              style="color: ${st.weak ? "var(--warning)" : "var(--muted-foreground)"}" title="苦手マーク切替">
+              ${st.weak ? "★" : "☆"}
+            </button>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-sm text-[var(--foreground)]">${escapeHtml(word.en)}</span>
+                <button type="button" class="rev-speak text-xs px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] cursor-pointer" title="発音">🔊</button>
+                <span class="text-xs font-semibold" style="color: ${correct ? "var(--success)" : "var(--error)"}">${correct ? "✓" : "要復習"}</span>
+              </div>
+              <div class="text-xs sm:text-sm text-[var(--foreground)] mt-0.5">${escapeHtml(word.ja)}</div>
+              ${word.phrase ? `<div class="text-xs text-[var(--muted-foreground)] mt-0.5">${escapeHtml(word.phrase)}${word.phraseJa ? ` — ${escapeHtml(word.phraseJa)}` : ""}</div>` : ""}
+            </div>
+          </div>
+        `;
+        row.querySelector(".rev-speak").addEventListener("click", () => speakText(word.en));
+        row.querySelector(".rev-star").addEventListener("click", () => {
+          st.weak = !st.weak;
+          saveStats();
+          updateAllStatsUI();
+          renderReviewList();
+        });
+        listEl.appendChild(row);
+      });
+    }
+
+    function finishSession() {
+      session.active = false;
+      $("progressBar").style.width = "100%";
+      showQuizSubView("resultView");
+
+      const total = session.queue.length;
+      const acc = total > 0 ? Math.round((session.correct / total) * 100) : 0;
+
+      // Animate SVG gauge
+      const circumference = 2 * Math.PI * 42; // ~263.89
+      const ring = $("resultRingCircle");
+      ring.style.stroke = acc >= 80 ? "var(--success)" : "var(--primary)";
+      ring.style.strokeDashoffset = String(circumference);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          ring.style.strokeDashoffset = String(circumference * (1 - acc / 100));
+        });
+      });
+
+      $("resultAccText").textContent = `${acc}%`;
+      $("resultHeadline").textContent = acc === 100 ? "パーフェクト！全問正解です" : acc >= 80 ? "素晴らしい定着度です！" : "お疲れさまでした！復習で定着させましょう";
+      $("resultScoreBig").textContent = `${session.correct} / ${total}`;
+      $("resultStreakBig").textContent = `${session.maxStreak}問`;
+      $("resultMissedBig").textContent = `${session.missed.length}語`;
+
+      $("retryMissedBtn").classList.toggle("hidden", session.missed.length === 0);
+
+      // Default to "all" when perfect, otherwise "missed"
+      reviewShowAll = session.missed.length === 0;
+      $("reviewTabMissed").setAttribute("aria-pressed", String(!reviewShowAll));
+      $("reviewTabAll").setAttribute("aria-pressed", String(reviewShowAll));
+      renderReviewList();
+    }
+
+    $("reviewTabMissed").addEventListener("click", () => {
+      reviewShowAll = false;
+      $("reviewTabMissed").setAttribute("aria-pressed", "true");
+      $("reviewTabAll").setAttribute("aria-pressed", "false");
+      renderReviewList();
+    });
+    $("reviewTabAll").addEventListener("click", () => {
+      reviewShowAll = true;
+      $("reviewTabMissed").setAttribute("aria-pressed", "false");
+      $("reviewTabAll").setAttribute("aria-pressed", "true");
+      renderReviewList();
+    });
+
+    // Quiz Buttons & Keyboard Shortcuts
+    $("startBtn").addEventListener("click", () => startSession());
+    $("quitBtn").addEventListener("click", () => {
+      session.active = false;
+      showQuizSubView("setupView");
+    });
+    $("nextBtn").addEventListener("click", goNext);
+    $("speakBtn").addEventListener("click", () => {
+      const w = session.queue[session.index];
+      if (w) speakText(w.en);
+    });
+    $("fcSpeakBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const w = session.queue[session.index];
+      if (w) speakText(w.en);
+    });
+    $("starBtn").addEventListener("click", toggleCurrentStar);
+    $("fcStarBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleCurrentStar();
+    });
+    $("flashcardToggle").addEventListener("click", () => {
+      $("flashcardInner").classList.toggle("is-flipped");
+    });
+    $("flashcardToggle").addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        $("flashcardInner").classList.toggle("is-flipped");
+      }
+    });
+    $("fcAgainBtn").addEventListener("click", () => handleFlashcardGrade(false));
+    $("fcGoodBtn").addEventListener("click", () => handleFlashcardGrade(true));
+
+    $("retryMissedBtn").addEventListener("click", () => {
+      if (session.missed.length > 0) startSession(session.missed);
+    });
+    $("retryAllBtn").addEventListener("click", () => startSession());
+    $("backToSetupBtn").addEventListener("click", () => showQuizSubView("setupView"));
+
+    document.addEventListener("keydown", (e) => {
+      if (!session.active) return;
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+
+      const word = session.queue[session.index];
+      if (!word) return;
+
+      if (e.key.toLowerCase() === "s") {
+        speakText(word.en);
+        return;
+      }
+      if (e.key.toLowerCase() === "f") {
+        toggleCurrentStar();
+        return;
+      }
+
+      if (session.mode === "choice") {
+        if (!session.answered && ["1", "2", "3", "4"].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          const btns = document.querySelectorAll("#choicesGrid .choice-btn");
+          if (btns[idx]) btns[idx].click();
+        } else if (session.answered && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          goNext();
+        }
+      } else {
+        if (e.key === " ") {
+          e.preventDefault();
+          $("flashcardInner").classList.toggle("is-flipped");
+        } else if (e.key === "ArrowLeft") {
+          handleFlashcardGrade(false);
+        } else if (e.key === "ArrowRight") {
+          handleFlashcardGrade(true);
+        }
+      }
+    });
+
+    // ==================== TAB 2: WORD LIST ====================
+    function syncWordFilterChips() {
+      document.querySelectorAll("#wordFilterChips .filter-chip").forEach(chip => {
+        chip.classList.toggle("is-active", chip.dataset.filter === wordListState.filter);
+      });
+    }
+
+    document.querySelectorAll("#wordFilterChips .filter-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        wordListState.filter = chip.dataset.filter;
+        wordListState.limit = 50;
+        syncWordFilterChips();
+        renderWordList();
+      });
+    });
+
+    function renderWordList() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const sortMode = $("sortOrderSelect").value;
+      const stageFilter = wordListState.filter;
+      const container = $("wordListContainer");
+      container.innerHTML = "";
+
+      let filtered = words.filter(w => {
+        if (stageFilter === "weak" && !getStat(w).weak) return false;
+        if (stageFilter !== "all" && stageFilter !== "weak" && Number(w.stage) !== Number(stageFilter)) return false;
+        if (!q) return true;
+        return (
+          w.en.toLowerCase().includes(q) ||
+          w.ja.toLowerCase().includes(q) ||
+          (w.phrase || "").toLowerCase().includes(q) ||
+          (w.phraseJa || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (sortMode === "az") {
+        filtered = [...filtered].sort((a, b) => a.en.localeCompare(b.en));
+      } else if (sortMode === "weak") {
+        filtered = [...filtered].sort((a, b) => {
+          const sa = getStat(a);
+          const sb = getStat(b);
+          if (sa.weak !== sb.weak) return sa.weak ? -1 : 1;
+          const ta = sa.correct + sa.wrong;
+          const tb = sb.correct + sb.wrong;
+          const ra = ta > 0 ? sa.correct / ta : 0.5;
+          const rb = tb > 0 ? sb.correct / tb : 0.5;
+          return ra - rb;
+        });
+      }
+
+      $("wordTableEmpty").classList.toggle("hidden", filtered.length > 0);
+      $("wordListSummary").textContent = `表示中: ${Math.min(filtered.length, wordListState.limit)}語 / 該当 ${filtered.length}語（全${words.length}語）`;
+
+      const slice = filtered.slice(0, wordListState.limit);
+      $("wordLoadMoreWrap").classList.toggle("hidden", filtered.length <= wordListState.limit);
+
+      slice.forEach(w => {
+        const key = normalizeKey(w.en);
+        const st = getStat(w);
+        const total = st.correct + st.wrong;
+        const rate = total > 0 ? `${Math.round((st.correct / total) * 100)}%` : "未回答";
+        const isConfirmingDelete = wordListState.pendingDeleteKey === key;
+
+        const row = document.createElement("div");
+        row.className = "p-3.5 sm:px-5 flex items-start justify-between gap-3 hover:bg-[var(--background)] transition-colors";
+        row.innerHTML = `
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <button type="button" class="toggle-weak w-7 h-7 rounded-lg flex items-center justify-center text-base leading-none shrink-0 cursor-pointer hover:bg-[var(--card)]"
+              style="color: ${st.weak ? "var(--warning)" : "var(--muted-foreground)"}" title="苦手マーク切替">
+              ${st.weak ? "★" : "☆"}
+            </button>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-base text-[var(--foreground)] break-words">${escapeHtml(w.en)}</span>
+                <button type="button" class="speak-word px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs hover:border-[var(--primary)] cursor-pointer" title="発音を聞く">🔊</button>
+                <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium">Stage ${escapeHtml(w.stage || 1)}</span>
+                ${w.pos ? `<span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(w.pos)}</span>` : ""}
+                ${w.source === "personal" ? `<span class="px-1.5 py-0.5 rounded text-xs border leading-none" style="border-color: var(--warning); color: var(--warning);">個人用</span>` : ""}
+                ${w.source === "original" ? `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] leading-none">AI生成</span>` : ""}
+              </div>
+              <div class="text-sm text-[var(--foreground)] break-words">${escapeHtml(w.ja)}</div>
+              ${w.phrase ? `<div class="text-xs text-[var(--muted-foreground)] pt-0.5 break-words">${highlightWordInPhrase(w.phrase, w.en)}${w.phraseJa ? ` <span class="opacity-80">— ${escapeHtml(w.phraseJa)}</span>` : ""}</div>` : ""}
+            </div>
+          </div>
+
+          <div class="flex flex-col items-end gap-1.5 shrink-0 text-xs tabular-nums">
+            <div class="text-right">
+              <span class="font-semibold text-[var(--foreground)]">${rate}</span>
+              ${total > 0 ? `<span class="text-[var(--muted-foreground)] ml-1">(${st.correct}✓ ${st.wrong}✗)</span>` : ""}
+            </div>
+            ${
+              isConfirmingDelete
+                ? `<div class="flex items-center gap-1">
+                     <button type="button" class="confirm-del px-2 py-0.5 rounded text-xs font-semibold cursor-pointer" style="background-color: var(--error); color: var(--background);">削除</button>
+                     <button type="button" class="cancel-del px-2 py-0.5 rounded border border-[var(--border)] text-xs text-[var(--muted-foreground)] cursor-pointer">戻す</button>
+                   </div>`
+                : `<button type="button" class="req-del text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] px-1.5 py-0.5 cursor-pointer" title="この単語を削除">削除</button>`
+            }
+          </div>
+        `;
+
+        row.querySelector(".toggle-weak").addEventListener("click", () => {
+          st.weak = !st.weak;
+          saveStats();
+          updateAllStatsUI();
+          renderWordList();
+        });
+        row.querySelector(".speak-word").addEventListener("click", () => speakText(w.en));
+
+        const reqDel = row.querySelector(".req-del");
+        if (reqDel) {
+          reqDel.addEventListener("click", () => {
+            wordListState.pendingDeleteKey = key;
+            renderWordList();
+          });
+        }
+        const confirmDel = row.querySelector(".confirm-del");
+        if (confirmDel) {
+          confirmDel.addEventListener("click", () => {
+            words = words.filter(item => normalizeKey(item.en) !== key);
+            wordListState.pendingDeleteKey = null;
+            saveWords();
+            updateAllStatsUI();
+            renderWordList();
+          });
+        }
+        const cancelDel = row.querySelector(".cancel-del");
+        if (cancelDel) {
+          cancelDel.addEventListener("click", () => {
+            wordListState.pendingDeleteKey = null;
+            renderWordList();
+          });
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    $("searchInput").addEventListener("input", () => {
+      wordListState.limit = 50;
+      renderWordList();
+    });
+    $("sortOrderSelect").addEventListener("change", renderWordList);
+    $("wordLoadMoreBtn").addEventListener("click", () => {
+      wordListState.limit += 50;
+      renderWordList();
+    });
+
+    // ==================== TAB 3: IMPORT SUB-TABS ====================
+    document.querySelectorAll(".import-subtab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const sub = btn.dataset.subtab;
+        document.querySelectorAll(".import-subtab").forEach(b => {
+          b.setAttribute("aria-selected", String(b.dataset.subtab === sub));
+        });
+        ["ocr", "single"].forEach(name => {
+          $("subpanel-" + name).classList.toggle("hidden", name !== sub);
+        });
+      });
+    });
+
+    // Single Word Add
+    $("addWordForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const en = $("newEn").value.trim();
+      const ja = $("newJa").value.trim();
+      if (!en || !ja) return;
+
+      const entry = {
+        en,
+        ja,
+        stage: Number($("newStage").value) || 1,
+        pos: $("newPos").value || "その他",
+        phrase: $("newPhrase").value.trim(),
+        phraseJa: $("newPhraseJa").value.trim(),
+        source: "custom"
+      };
+
+      const existingIdx = words.findIndex(w => normalizeKey(w.en) === normalizeKey(en));
+      if (existingIdx >= 0) {
+        words[existingIdx] = entry;
+        $("addMsg").textContent = `✓ 「${en}」を更新しました`;
+      } else {
+        words.unshift(entry);
+        $("addMsg").textContent = `✓ 「${en}」を追加しました（合計 ${words.length}語）`;
+      }
+      saveWords();
+      updateAllStatsUI();
+      e.target.reset();
+      setTimeout(() => { $("addMsg").textContent = ""; }, 3500);
+    });
+
+    // Safe 2-step Reset
+    $("resetDataBtn").addEventListener("click", () => {
+      $("resetDataBtn").classList.add("hidden");
+      $("resetConfirmGroup").classList.remove("hidden");
+    });
+    $("resetConfirmNoBtn").addEventListener("click", () => {
+      $("resetConfirmGroup").classList.add("hidden");
+      $("resetDataBtn").classList.remove("hidden");
+    });
+    $("resetConfirmYesBtn").addEventListener("click", () => {
+      words = DEFAULT_WORDS.map(w => ({ ...w }));
+      saveWords();
+      updateAllStatsUI();
+      $("resetConfirmGroup").classList.add("hidden");
+      $("resetDataBtn").classList.remove("hidden");
+      $("resetMsg").textContent = "初期データ（80語）にリセットしました。";
+      $("resetMsg").style.color = "var(--success)";
+      setTimeout(() => { $("resetMsg").textContent = ""; }, 3500);
+    });
+
+    // ==================== GEMINI IMAGE OCR ====================
+    const OCR_SESSION_KEY = "sisutan_gemini_api_key_session";
+    let ocrFiles = [];
+    let ocrCandidates = [];
+
+    function syncApiKeyIndicator() {
+      const hasKey = Boolean($("geminiApiKey").value.trim());
+      $("apiKeyStateDot").style.backgroundColor = hasKey ? "var(--success)" : "var(--warning)";
+      $("apiKeyStateText").textContent = hasKey ? "APIキー設定済" : "APIキー未設定";
+    }
+
+    try {
+      const savedKey = sessionStorage.getItem(OCR_SESSION_KEY);
+      if (savedKey) {
+        $("geminiApiKey").value = savedKey;
+        $("apiConfigBox").classList.add("hidden");
+      }
+    } catch { /* ignore */ }
+    syncApiKeyIndicator();
+
+    $("toggleApiConfigBtn").addEventListener("click", () => {
+      $("apiConfigBox").classList.toggle("hidden");
+    });
+
+    $("toggleKeyVisBtn").addEventListener("click", () => {
+      const inp = $("geminiApiKey");
+      const isPw = inp.type === "password";
+      inp.type = isPw ? "text" : "password";
+      $("toggleKeyVisBtn").textContent = isPw ? "隠す" : "表示";
+    });
+
+    $("geminiApiKey").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      try {
+        if (val) sessionStorage.setItem(OCR_SESSION_KEY, val);
+        else sessionStorage.removeItem(OCR_SESSION_KEY);
+      } catch { /* ignore */ }
+      syncApiKeyIndicator();
+    });
+
+    // Mode visual highlight
+    document.querySelectorAll('input[name="ocrMode"]').forEach(radio => {
+      radio.addEventListener("change", () => {
+        document.querySelectorAll(".ocr-mode-card").forEach(card => {
+          const checked = card.querySelector('input[name="ocrMode"]')?.checked;
+          card.classList.toggle("is-active", Boolean(checked));
+        });
+      });
+    });
+
+    function setOcrStatus(msg, tone = "normal") {
+      const el = $("ocrStatus");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      if (tone === "error") {
+        el.style.color = "var(--error)";
+        el.style.borderColor = "var(--error)";
+      } else if (tone === "success") {
+        el.style.color = "var(--success)";
+        el.style.borderColor = "var(--success)";
+      } else {
+        el.style.color = "var(--muted-foreground)";
+        el.style.borderColor = "var(--border)";
+      }
+    }
+
+    function renderOcrThumbs() {
+      const thumbs = $("ocrPreviewThumbs");
+      thumbs.innerHTML = "";
+      if (ocrFiles.length === 0) {
+        thumbs.classList.add("hidden");
+        $("runOcrBtn").disabled = true;
+        return;
+      }
+      ocrFiles.forEach((file, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "relative w-16 h-16 rounded-lg overflow-hidden border border-[var(--border)] bg-[var(--background)]";
+        const img = document.createElement("img");
+        img.className = "w-full h-full object-cover";
+        img.alt = file.name;
+        const reader = new FileReader();
+        reader.onload = () => { img.src = String(reader.result); };
+        reader.readAsDataURL(file);
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.className = "absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs leading-none flex items-center justify-center cursor-pointer";
+        rmBtn.textContent = "✕";
+        rmBtn.title = "この画像を除外";
+        rmBtn.addEventListener("click", () => {
+          ocrFiles.splice(idx, 1);
+          renderOcrThumbs();
+        });
+
+        wrap.appendChild(img);
+        wrap.appendChild(rmBtn);
+        thumbs.appendChild(wrap);
+      });
+      thumbs.classList.remove("hidden");
+      $("runOcrBtn").disabled = false;
+      setOcrStatus(`${ocrFiles.length}枚の画像を選択中。「画像から単語を抽出する」を押してください。`);
+    }
+
+    function addOcrFiles(fileList) {
+      const incoming = Array.from(fileList || []).filter(f => f.type.startsWith("image/"));
+      if (incoming.length === 0) return;
+      ocrFiles = [...ocrFiles, ...incoming];
+      renderOcrThumbs();
+    }
+
+    $("ocrImageInput").addEventListener("change", (e) => {
+      addOcrFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    const dropzone = $("ocrDropzone");
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("is-dragover");
+    });
+    dropzone.addEventListener("dragleave", () => {
+      dropzone.classList.remove("is-dragover");
+    });
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("is-dragover");
+      addOcrFiles(e.dataTransfer?.files);
+    });
+
+    function fileToBase64Parts(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const commaIdx = res.indexOf(",");
+          if (commaIdx < 0) return reject(new Error("画像の読み込みに失敗しました"));
+          resolve({
+            inlineData: {
+              mimeType: file.type || "image/jpeg",
+              data: res.slice(commaIdx + 1)
+            }
+          });
+        };
+        reader.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updateOcrSelectedCount() {
+      const count = ocrCandidates.filter(c => c.selected).length;
+      $("ocrSelectedCount").textContent = `選択中: ${count}件 / ${ocrCandidates.length}件`;
+    }
+
+    function renderOcrPreview() {
+      const listEl = $("ocrResultList");
+      listEl.innerHTML = "";
+      ocrCandidates.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] flex items-start gap-2.5";
+        card.innerHTML = `
+          <input type="checkbox" class="ocr-chk accent-[var(--primary)] w-4 h-4 mt-2 shrink-0 cursor-pointer" ${item.selected ? "checked" : ""} />
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 flex-1 min-w-0 text-xs">
+            <input type="text" data-field="en" value="${escapeHtml(item.en)}" placeholder="英単語"
+              class="sm:col-span-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 font-bold" />
+            <input type="text" data-field="ja" value="${escapeHtml(item.ja)}" placeholder="意味"
+              class="sm:col-span-3 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5" />
+            <input type="text" data-field="pos" value="${escapeHtml(item.pos)}" placeholder="品詞"
+              class="sm:col-span-2 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5" />
+            <input type="text" data-field="phrase" value="${escapeHtml(item.phrase)}" placeholder="ミニフレーズ"
+              class="sm:col-span-4 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5" />
+            <input type="text" data-field="phraseJa" value="${escapeHtml(item.phraseJa)}" placeholder="フレーズ和訳"
+              class="sm:col-span-12 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[var(--muted-foreground)]" />
+          </div>
+        `;
+        card.querySelector(".ocr-chk").addEventListener("change", (e) => {
+          ocrCandidates[idx].selected = e.target.checked;
+          updateOcrSelectedCount();
+        });
+        card.querySelectorAll("input[data-field]").forEach(inp => {
+          inp.addEventListener("input", (e) => {
+            ocrCandidates[idx][e.target.dataset.field] = e.target.value;
+          });
+        });
+        listEl.appendChild(card);
+      });
+      $("ocrResultBox").classList.remove("hidden");
+      updateOcrSelectedCount();
+    }
+
+    $("ocrSelectAllBtn").addEventListener("click", () => {
+      ocrCandidates.forEach(c => { c.selected = true; });
+      renderOcrPreview();
+    });
+    $("ocrClearAllBtn").addEventListener("click", () => {
+      ocrCandidates.forEach(c => { c.selected = false; });
+      renderOcrPreview();
+    });
+
+    $("runOcrBtn").addEventListener("click", async () => {
+      const apiKey = $("geminiApiKey").value.trim();
+      const model = "gemini-helium";
+      const mode = document.querySelector('input[name="ocrMode"]:checked')?.value || "original";
+
+      if (!apiKey) {
+        $("apiConfigBox").classList.remove("hidden");
+        setOcrStatus("Gemini APIキーを入力してください（このブラウザのセッション内のみ保持されます）。", "error");
+        $("geminiApiKey").focus();
+        return;
+      }
+      if (ocrFiles.length === 0) {
+        setOcrStatus("画像を選択してください。", "error");
+        return;
+      }
+
+      $("runOcrBtn").disabled = true;
+      $("runOcrSpinner").classList.remove("hidden");
+      $("runOcrBtnText").textContent = "Geminiで解析中...";
+      setOcrStatus("画像を解析しています（数秒〜十数秒かかります）...");
+
+      try {
+        const imageParts = await Promise.all(ocrFiles.map(fileToBase64Parts));
+        const prompt = mode === "original"
+          ? [
+              "あなたは英語教育データの作成アシスタントです。",
+              "添付画像から見出し語となっている『英単語（英語の単語のみ）』をすべて読み取ってください。",
+              "【著作権配慮ルール】画像に書かれている日本語訳・ミニフレーズ・例文・解説は絶対に転載・流用せず、無視してください。",
+              "抽出した各英単語について、一般的な辞書的意味・品詞と、完全に新規でオリジナルの短い英語フレーズ（2〜5語程度）およびその日本語訳を作成し、JSON配列のみを返してください。",
+              'フォーマット: [{"en":"word","ja":"一般的な意味","pos":"動詞|名詞|形容詞|副詞|その他","phrase":"short original phrase","phraseJa":"その和訳"}]'
+            ].join("\n")
+          : [
+              "添付画像から英単語学習リストを個人復習用に抽出してください。",
+              "見出し語の英単語、意味、品詞、フレーズ（あれば）、フレーズ訳（あれば）を読み取り、JSON配列のみを返してください。",
+              'フォーマット: [{"en":"word","ja":"意味","pos":"動詞|名詞|形容詞|副詞|その他","phrase":"phrase if any","phraseJa":"和訳があれば"}]'
+            ].join("\n");
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, ...imageParts] }],
+            generationConfig: {
+              thinkingConfig: { thinkingLevel: "MEDIUM" },
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 180)}`);
+        }
+
+        const data = await res.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const textPart = parts.find(p => !p.thought && typeof p.text === "string") || parts.find(p => typeof p.text === "string");
+        const rawText = textPart?.text || "";
+        const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        const list = JSON.parse(cleaned);
+        if (!Array.isArray(list) || list.length === 0) {
+          throw new Error("単語を検出できませんでした。文字が鮮明に写っている画像でお試しください。");
+        }
+
+        ocrCandidates = list
+          .filter(x => x && x.en && x.ja)
+          .map(x => ({
+            selected: true,
+            en: String(x.en).trim(),
+            ja: String(x.ja).trim(),
+            pos: String(x.pos || "その他").trim(),
+            phrase: String(x.phrase || "").trim(),
+            phraseJa: String(x.phraseJa || "").trim(),
+            source: mode === "original" ? "original" : "personal"
+          }));
+
+        renderOcrPreview();
+        setOcrStatus(
+          mode === "original"
+            ? `✓ ${ocrCandidates.length}語を抽出し、オリジナルの意味・ミニフレーズを生成しました。内容を確認して追加してください。`
+            : `✓ ${ocrCandidates.length}語を個人学習用メモとして抽出しました（外部配信・共有時は除外対象になります）。`,
+          "success"
+        );
+      } catch (err) {
+        setOcrStatus(`読み取りに失敗しました: ${err.message || err}`, "error");
+      } finally {
+        $("runOcrBtn").disabled = ocrFiles.length === 0;
+        $("runOcrSpinner").classList.add("hidden");
+        $("runOcrBtnText").textContent = "画像から単語を抽出する";
+      }
+    });
+
+    $("ocrCommitBtn").addEventListener("click", () => {
+      const stage = Number($("ocrStageSelect").value) || 1;
+      const chosen = ocrCandidates.filter(c => c.selected && c.en.trim() && c.ja.trim());
+      if (chosen.length === 0) {
+        setOcrStatus("追加する単語にチェックを入れてください。", "error");
+        return;
+      }
+      const map = new Map(words.map(w => [normalizeKey(w.en), w]));
+      chosen.forEach(c => {
+        map.set(normalizeKey(c.en), {
+          en: c.en.trim(),
+          ja: c.ja.trim(),
+          stage,
+          pos: c.pos.trim() || "その他",
+          phrase: c.phrase.trim(),
+          phraseJa: c.phraseJa.trim(),
+          source: c.source
+        });
+      });
+      words = Array.from(map.values());
+      saveWords();
+      updateAllStatsUI();
+      setOcrStatus(`✓ ${chosen.length}語を単語帳に追加しました（現在の合計: ${words.length}語）。`, "success");
+      $("ocrResultBox").classList.add("hidden");
+      ocrCandidates = [];
+      ocrFiles = [];
+      renderOcrThumbs();
+    });
+
+    // Initialize App
+    loadData();
+    updateAllStatsUI();
+  </script>
+</body>
+</html>
