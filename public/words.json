@@ -1,0 +1,722 @@
+[
+  {
+    "no": 1,
+    "en": "achieve",
+    "ja": "〜を達成する",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "achieve our goal",
+    "phraseJa": "目標を達成する"
+  },
+  {
+    "no": 2,
+    "en": "affect",
+    "ja": "〜に影響を与える",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "affect the climate",
+    "phraseJa": "気候に影響を与える"
+  },
+  {
+    "no": 3,
+    "en": "afford",
+    "ja": "〜する余裕がある",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "can afford to buy it",
+    "phraseJa": "それを買う余裕がある"
+  },
+  {
+    "no": 4,
+    "en": "approach",
+    "ja": "〜に近づく、取り組む",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "approach the station",
+    "phraseJa": "駅に近づく"
+  },
+  {
+    "no": 5,
+    "en": "avoid",
+    "ja": "〜を避ける",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "avoid making mistakes",
+    "phraseJa": "間違いを避ける"
+  },
+  {
+    "no": 6,
+    "en": "benefit",
+    "ja": "利益、〜の役に立つ",
+    "stage": 1,
+    "pos": "名詞",
+    "phrase": "for the benefit of all",
+    "phraseJa": "みんなの利益のために"
+  },
+  {
+    "no": 7,
+    "en": "consider",
+    "ja": "〜をよく考える、みなす",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "consider his advice",
+    "phraseJa": "彼の助言を検討する"
+  },
+  {
+    "no": 8,
+    "en": "create",
+    "ja": "〜を創り出す",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "create new opportunities",
+    "phraseJa": "新しい機会を創り出す"
+  },
+  {
+    "no": 9,
+    "en": "debate",
+    "ja": "討論、〜について議論する",
+    "stage": 1,
+    "pos": "名詞",
+    "phrase": "a lively debate",
+    "phraseJa": "活発な討論"
+  },
+  {
+    "no": 10,
+    "en": "describe",
+    "ja": "〜を描写する、説明する",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "describe the scene",
+    "phraseJa": "その光景を描写する"
+  },
+  {
+    "no": 11,
+    "en": "develop",
+    "ja": "〜を発展させる、開発する",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "develop good habits",
+    "phraseJa": "良い習慣を身につける"
+  },
+  {
+    "no": 12,
+    "en": "encourage",
+    "ja": "〜を励ます、促す",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "encourage her to try",
+    "phraseJa": "彼女に挑戦するよう励ます"
+  },
+  {
+    "no": 13,
+    "en": "environment",
+    "ja": "環境",
+    "stage": 1,
+    "pos": "名詞",
+    "phrase": "protect the environment",
+    "phraseJa": "環境を守る"
+  },
+  {
+    "no": 14,
+    "en": "exist",
+    "ja": "存在する",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "life exists on Earth",
+    "phraseJa": "地球上に生命は存在する"
+  },
+  {
+    "no": 15,
+    "en": "familiar",
+    "ja": "よく知っている、馴染みのある",
+    "stage": 1,
+    "pos": "形容詞",
+    "phrase": "be familiar with it",
+    "phraseJa": "それをよく知っている"
+  },
+  {
+    "no": 16,
+    "en": "improve",
+    "ja": "〜を改善する、向上させる",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "improve your skills",
+    "phraseJa": "スキルを向上させる"
+  },
+  {
+    "no": 17,
+    "en": "include",
+    "ja": "〜を含む",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "tax is included",
+    "phraseJa": "税金が含まれている"
+  },
+  {
+    "no": 18,
+    "en": "increase",
+    "ja": "増加する、〜を増やす",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "increase in number",
+    "phraseJa": "数が増加する"
+  },
+  {
+    "no": 19,
+    "en": "maintain",
+    "ja": "〜を維持する、主張する",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "maintain good health",
+    "phraseJa": "健康を維持する"
+  },
+  {
+    "no": 20,
+    "en": "prevent",
+    "ja": "〜を妨げる、防ぐ",
+    "stage": 1,
+    "pos": "動詞",
+    "phrase": "prevent accidents",
+    "phraseJa": "事故を防ぐ"
+  },
+  {
+    "no": 21,
+    "en": "acquire",
+    "ja": "〜を習得する、獲得する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "acquire a new language",
+    "phraseJa": "新しい言語を習得する"
+  },
+  {
+    "no": 22,
+    "en": "adapt",
+    "ja": "〜に適応する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "adapt to sudden changes",
+    "phraseJa": "急激な変化に適応する"
+  },
+  {
+    "no": 23,
+    "en": "adopt",
+    "ja": "〜を採用する、養子にする",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "adopt a new method",
+    "phraseJa": "新しい方法を採用する"
+  },
+  {
+    "no": 24,
+    "en": "analyze",
+    "ja": "〜を分析する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "analyze the survey data",
+    "phraseJa": "調査データを分析する"
+  },
+  {
+    "no": 25,
+    "en": "appropriate",
+    "ja": "適切な",
+    "stage": 2,
+    "pos": "形容詞",
+    "phrase": "an appropriate response",
+    "phraseJa": "適切な反応"
+  },
+  {
+    "no": 26,
+    "en": "assume",
+    "ja": "〜と思い込む、引き受ける",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "assume responsibility",
+    "phraseJa": "責任を引き受ける"
+  },
+  {
+    "no": 27,
+    "en": "concept",
+    "ja": "概念",
+    "stage": 2,
+    "pos": "名詞",
+    "phrase": "a basic concept",
+    "phraseJa": "基本的な概念"
+  },
+  {
+    "no": 28,
+    "en": "consequence",
+    "ja": "結果、重大さ",
+    "stage": 2,
+    "pos": "名詞",
+    "phrase": "suffer the consequences",
+    "phraseJa": "結果の報いを受ける"
+  },
+  {
+    "no": 29,
+    "en": "contribute",
+    "ja": "貢献する、寄付する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "contribute to society",
+    "phraseJa": "社会に貢献する"
+  },
+  {
+    "no": 30,
+    "en": "convince",
+    "ja": "〜を納得させる、確信させる",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "convince him of the truth",
+    "phraseJa": "彼に真実を納得させる"
+  },
+  {
+    "no": 31,
+    "en": "define",
+    "ja": "〜を定義する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "define the term clearly",
+    "phraseJa": "その用語を明確に定義する"
+  },
+  {
+    "no": 32,
+    "en": "distinguish",
+    "ja": "〜を区別する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "distinguish A from B",
+    "phraseJa": "AとBを区別する"
+  },
+  {
+    "no": 33,
+    "en": "efficient",
+    "ja": "効率的な",
+    "stage": 2,
+    "pos": "形容詞",
+    "phrase": "an efficient system",
+    "phraseJa": "効率的な仕組み"
+  },
+  {
+    "no": 34,
+    "en": "essential",
+    "ja": "不可欠な、本質的な",
+    "stage": 2,
+    "pos": "形容詞",
+    "phrase": "essential to our lives",
+    "phraseJa": "私たちの生活に不可欠な"
+  },
+  {
+    "no": 35,
+    "en": "establish",
+    "ja": "〜を設立する、確立する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "establish a rule",
+    "phraseJa": "規則を確立する"
+  },
+  {
+    "no": 36,
+    "en": "evaluate",
+    "ja": "〜を評価する",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "evaluate the result",
+    "phraseJa": "結果を評価する"
+  },
+  {
+    "no": 37,
+    "en": "evidence",
+    "ja": "証拠",
+    "stage": 2,
+    "pos": "名詞",
+    "phrase": "scientific evidence",
+    "phraseJa": "科学的な証拠"
+  },
+  {
+    "no": 38,
+    "en": "generate",
+    "ja": "〜を生み出す、発生させる",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "generate electricity",
+    "phraseJa": "電気を起こす"
+  },
+  {
+    "no": 39,
+    "en": "indicate",
+    "ja": "〜を指し示す",
+    "stage": 2,
+    "pos": "動詞",
+    "phrase": "the graph indicates that...",
+    "phraseJa": "グラフは〜を示している"
+  },
+  {
+    "no": 40,
+    "en": "significant",
+    "ja": "重要な、かなりの",
+    "stage": 2,
+    "pos": "形容詞",
+    "phrase": "a significant difference",
+    "phraseJa": "大きな違い"
+  },
+  {
+    "no": 41,
+    "en": "abundant",
+    "ja": "豊富な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "abundant natural resources",
+    "phraseJa": "豊富な天然資源"
+  },
+  {
+    "no": 42,
+    "en": "acknowledge",
+    "ja": "〜を認める、感謝する",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "acknowledge the mistake",
+    "phraseJa": "間違いを認める"
+  },
+  {
+    "no": 43,
+    "en": "advocate",
+    "ja": "〜を擁護する、提唱する",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "advocate human rights",
+    "phraseJa": "人権を擁護する"
+  },
+  {
+    "no": 44,
+    "en": "ambiguous",
+    "ja": "曖昧な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "an ambiguous statement",
+    "phraseJa": "曖昧な発言"
+  },
+  {
+    "no": 45,
+    "en": "attribute",
+    "ja": "〜のせいにする、特性",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "attribute success to effort",
+    "phraseJa": "成功を努力のおかげと考える"
+  },
+  {
+    "no": 46,
+    "en": "comprehensive",
+    "ja": "包括的な、総合的な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "a comprehensive study",
+    "phraseJa": "包括的な研究"
+  },
+  {
+    "no": 47,
+    "en": "contradict",
+    "ja": "〜と矛盾する",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "contradict the facts",
+    "phraseJa": "事実と矛盾する"
+  },
+  {
+    "no": 48,
+    "en": "deteriorate",
+    "ja": "悪化する",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "weather conditions deteriorate",
+    "phraseJa": "天候が悪化する"
+  },
+  {
+    "no": 49,
+    "en": "diminish",
+    "ja": "減少する、〜を弱める",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "diminish the risk",
+    "phraseJa": "リスクを減らす"
+  },
+  {
+    "no": 50,
+    "en": "elaborate",
+    "ja": "精巧な、詳しく述べる",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "elaborate on the plan",
+    "phraseJa": "計画について詳しく述べる"
+  },
+  {
+    "no": 51,
+    "en": "enhance",
+    "ja": "〜を高める、強化する",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "enhance memory",
+    "phraseJa": "記憶力を高める"
+  },
+  {
+    "no": 52,
+    "en": "inevitable",
+    "ja": "避けられない、必然的な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "an inevitable outcome",
+    "phraseJa": "避けられない結果"
+  },
+  {
+    "no": 53,
+    "en": "manipulate",
+    "ja": "〜を巧みに操る",
+    "stage": 3,
+    "pos": "動詞",
+    "phrase": "manipulate public opinion",
+    "phraseJa": "世論を操作する"
+  },
+  {
+    "no": 54,
+    "en": "obstacle",
+    "ja": "障害物、妨げ",
+    "stage": 3,
+    "pos": "名詞",
+    "phrase": "overcome an obstacle",
+    "phraseJa": "障害を乗り越える"
+  },
+  {
+    "no": 55,
+    "en": "phenomenon",
+    "ja": "現象",
+    "stage": 3,
+    "pos": "名詞",
+    "phrase": "a natural phenomenon",
+    "phraseJa": "自然現象"
+  },
+  {
+    "no": 56,
+    "en": "predominant",
+    "ja": "優勢な、目立った",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "the predominant view",
+    "phraseJa": "支配的な見解"
+  },
+  {
+    "no": 57,
+    "en": "reluctant",
+    "ja": "気が進まない",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "be reluctant to speak",
+    "phraseJa": "話すことに気が進まない"
+  },
+  {
+    "no": 58,
+    "en": "sophisticated",
+    "ja": "洗練された、高度な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "sophisticated technology",
+    "phraseJa": "高度な技術"
+  },
+  {
+    "no": 59,
+    "en": "substantial",
+    "ja": "かなりの、実質的な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "a substantial amount",
+    "phraseJa": "かなりの量"
+  },
+  {
+    "no": 60,
+    "en": "vulnerable",
+    "ja": "傷つきやすい、脆弱な",
+    "stage": 3,
+    "pos": "形容詞",
+    "phrase": "vulnerable to criticism",
+    "phraseJa": "批判に対して弱い"
+  },
+  {
+    "no": 61,
+    "en": "compromise",
+    "ja": "妥協する、〜を損なう",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "reach a compromise",
+    "phraseJa": "妥協に達する"
+  },
+  {
+    "no": 62,
+    "en": "preserve",
+    "ja": "〜を保存する、保護する",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "preserve old traditions",
+    "phraseJa": "古い伝統を保存する"
+  },
+  {
+    "no": 63,
+    "en": "resolve",
+    "ja": "〜を解決する、決心する",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "resolve the conflict",
+    "phraseJa": "対立を解決する"
+  },
+  {
+    "no": 64,
+    "en": "reflect",
+    "ja": "〜を反映する、熟考する",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "reflect on the past",
+    "phraseJa": "過去を振り返って熟考する"
+  },
+  {
+    "no": 65,
+    "en": "appreciate",
+    "ja": "〜の真価を認める、感謝する",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "appreciate fine art",
+    "phraseJa": "優れた芸術を鑑賞・評価する"
+  },
+  {
+    "no": 66,
+    "en": "conduct",
+    "ja": "〜を実施する、振る舞い",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "conduct an experiment",
+    "phraseJa": "実験を実施する"
+  },
+  {
+    "no": 67,
+    "en": "secure",
+    "ja": "〜を確保する、安全な",
+    "stage": 4,
+    "pos": "動詞",
+    "phrase": "secure enough funding",
+    "phraseJa": "十分な資金を確保する"
+  },
+  {
+    "no": 68,
+    "en": "range",
+    "ja": "範囲、〜にわたる",
+    "stage": 4,
+    "pos": "名詞",
+    "phrase": "a wide range of topics",
+    "phraseJa": "幅広い話題"
+  },
+  {
+    "no": 69,
+    "en": "address",
+    "ja": "〜に対処する、演説する、住所",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "address the urgent issue",
+    "phraseJa": "緊急の課題に対処する"
+  },
+  {
+    "no": 70,
+    "en": "credit",
+    "ja": "功績、信用、単位",
+    "stage": 5,
+    "pos": "名詞",
+    "phrase": "take credit for the idea",
+    "phraseJa": "そのアイデアを自分の功績とする"
+  },
+  {
+    "no": 71,
+    "en": "fine",
+    "ja": "罰金、繊細な、素晴らしい",
+    "stage": 5,
+    "pos": "名詞",
+    "phrase": "pay a heavy fine",
+    "phraseJa": "多額の罰金を払う"
+  },
+  {
+    "no": 72,
+    "en": "issue",
+    "ja": "問題、発行する、号",
+    "stage": 5,
+    "pos": "名詞",
+    "phrase": "issue a warning",
+    "phraseJa": "警告を発する"
+  },
+  {
+    "no": 73,
+    "en": "object",
+    "ja": "反対する、物体、目的",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "object to the proposal",
+    "phraseJa": "その提案に反対する"
+  },
+  {
+    "no": 74,
+    "en": "observe",
+    "ja": "〜を観察する、守る、述べる",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "observe the traffic rules",
+    "phraseJa": "交通規則を守る"
+  },
+  {
+    "no": 75,
+    "en": "present",
+    "ja": "提示する、出席した、現在の",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "present the findings",
+    "phraseJa": "調査結果を提示する"
+  },
+  {
+    "no": 76,
+    "en": "stand",
+    "ja": "〜に耐える、立場、屋台",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "cannot stand the noise",
+    "phraseJa": "その騒音に耐えられない"
+  },
+  {
+    "no": 77,
+    "en": "strike",
+    "ja": "〜の心を打つ、ストライキ、打つ",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "strike a balance",
+    "phraseJa": "バランスを取る"
+  },
+  {
+    "no": 78,
+    "en": "subject",
+    "ja": "〜の対象となる、主題、科目",
+    "stage": 5,
+    "pos": "形容詞",
+    "phrase": "be subject to change",
+    "phraseJa": "変更されることがある"
+  },
+  {
+    "no": 79,
+    "en": "term",
+    "ja": "期間、用語、条件",
+    "stage": 5,
+    "pos": "名詞",
+    "phrase": "come to terms with it",
+    "phraseJa": "それを受け入れる"
+  },
+  {
+    "no": 80,
+    "en": "treat",
+    "ja": "〜を扱う、治療する、ごちそう",
+    "stage": 5,
+    "pos": "動詞",
+    "phrase": "treat patients kindly",
+    "phraseJa": "患者を親切に扱う"
+  }
+]
