@@ -3,7 +3,7 @@
  *
  * 必要な環境変数（Cloudflare Pages の Settings > Environment variables で設定）:
  * - GEMINI_API_KEY: Gemini API キー（必須・暗号化推奨）
- * - GEMINI_MODEL  : 使用するモデル名（任意・未設定時は gemini-2.5-flash）
+ * - GEMINI_MODEL  : 使用するモデル名（任意・未設定時は gemini-3.5-flash-lite）
  */
 
 const CORS_HEADERS = {
@@ -67,7 +67,7 @@ export async function onRequestPost(context) {
       'フォーマット: [{"no":123,"en":"word","ja":"意味","pos":"動詞","phrase":"short phrase","phraseJa":"フレーズ訳"}]'
     ].join("\n");
 
-    const model = context.env?.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = context.env?.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(endpoint, {
