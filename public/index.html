@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="ミニフレーズ対応の英単語ランダム出題Webアプリ。4択クイズ、フラッシュカード、単語番号範囲指定、AI画像読み取りに対応。" />
+  <meta name="description" content="ミニフレーズ対応の英単語ランダム出題Webアプリ。カスタム範囲作成、4択クイズ、フラッシュカード、AI画像読み取り、Firebaseクラウド同期に対応。" />
   <title>英単語ランダムトレーナー</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -56,7 +56,6 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
     }
 
-    /* Theme-adaptive surfaces & subtle interactive states */
     * {
       box-sizing: border-box;
     }
@@ -73,12 +72,6 @@
       border-radius: 14px;
     }
 
-    .surface-subtle {
-      background-color: color-mix(in srgb, var(--foreground) 4%, var(--card));
-      border: 1px solid var(--border);
-    }
-
-    /* Segmented navigation & toggle groups */
     .seg-group {
       background-color: color-mix(in srgb, var(--foreground) 6%, var(--background));
       border: 1px solid var(--border);
@@ -104,7 +97,6 @@
       font-weight: 600;
     }
 
-    /* Main navigation tabs */
     .nav-tab {
       border-radius: 8px;
       color: var(--muted-foreground);
@@ -122,7 +114,6 @@
       font-weight: 600;
     }
 
-    /* Selectable stage & mode cards */
     .select-card {
       background-color: var(--background);
       border: 1px solid var(--border);
@@ -144,7 +135,6 @@
       box-shadow: inset 0 0 0 1px var(--primary);
     }
 
-    /* Filter chips */
     .filter-chip {
       border: 1px solid var(--border);
       background-color: var(--card);
@@ -165,7 +155,6 @@
       font-weight: 600;
     }
 
-    /* Toggle Switch */
     .switch-track {
       width: 38px;
       height: 22px;
@@ -199,7 +188,6 @@
       background-color: var(--primary-foreground);
     }
 
-    /* 4-Choice answer states */
     .choice-btn {
       background-color: var(--background);
       border: 1px solid var(--border);
@@ -260,7 +248,6 @@
       color: var(--background);
     }
 
-    /* Grid-overlap 3D Flashcard (prevents clipping on long phrases) */
     .flashcard-scene {
       perspective: 1200px;
     }
@@ -289,7 +276,6 @@
       border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--border));
     }
 
-    /* Phrase highlight */
     .phrase-hl {
       color: var(--primary);
       font-weight: 700;
@@ -297,7 +283,6 @@
       text-underline-offset: 3px;
     }
 
-    /* Dropzone */
     .dropzone {
       border: 1.5px dashed var(--border);
       background-color: var(--background);
@@ -344,7 +329,6 @@
       display: inline-block;
     }
 
-    /* Hide scrollbar on horizontal chip strips while keeping scroll */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -353,7 +337,6 @@
       scrollbar-width: none;
     }
 
-    /* Single-screen fit mode while actively studying (no vertical scrolling needed) */
     body.is-studying {
       height: 100dvh;
       max-height: 100dvh;
@@ -448,8 +431,20 @@
           </div>
         </div>
 
+        <!-- Auth & Cloud Sync Status -->
+        <div class="flex items-center gap-2 ml-auto sm:ml-0">
+          <span id="syncStatusBadge" class="hidden px-2 py-1 rounded-full text-xs font-medium border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]"></span>
+          <button type="button" id="authBtn"
+            class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold hover:border-[var(--primary)] transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span id="authBtnText">Googleでログイン</span>
+          </button>
+        </div>
+
         <!-- Primary Navigation Tabs -->
-        <nav class="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 pt-1 sm:pt-0" role="tablist" aria-label="メインナビゲーション">
+        <nav class="w-full grid grid-cols-3 sm:flex sm:w-auto items-center gap-1 pt-1 sm:pt-0" role="tablist" aria-label="メインナビゲーション">
           <button type="button" role="tab" id="navTabQuiz" aria-selected="true" data-tab="quiz"
             class="nav-tab px-3 py-2 text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -478,6 +473,14 @@
     </div>
   </header>
 
+  <!-- Global Notification Toast / Banner (replaces browser alert) -->
+  <div id="globalNoticeWrap" class="hidden max-w-4xl w-full mx-auto px-4 sm:px-6 pt-3">
+    <div id="globalNotice" class="px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-3">
+      <span id="globalNoticeText"></span>
+      <button type="button" id="globalNoticeClose" class="shrink-0 opacity-70 hover:opacity-100 cursor-pointer">✕</button>
+    </div>
+  </div>
+
   <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
   <div class="main-container flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7">
 
@@ -486,6 +489,21 @@
 
       <!-- SETUP VIEW -->
       <section id="setupView" class="space-y-4 animate-in">
+        <!-- Cloud Save Prompt Banner (shown when not logged in) -->
+        <div id="guestSyncBanner" class="surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+             style="background-color: color-mix(in srgb, var(--primary) 6%, var(--card)); border-color: color-mix(in srgb, var(--primary) 28%, var(--border));">
+          <div class="flex items-center gap-2 text-xs text-[var(--foreground)]">
+            <svg class="w-4 h-4 shrink-0" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span>Googleログインすると、作成した範囲・単語・学習履歴があなた専用のクラウドへ自動保存されます。</span>
+          </div>
+          <button type="button" id="bannerLoginBtn"
+            class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0">
+            ログインして保存
+          </button>
+        </div>
+
         <!-- Quick Weak Review Banner (shown only when weak words > 0) -->
         <div id="weakQuickBanner" class="hidden surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
              style="background-color: color-mix(in srgb, var(--warning) 8%, var(--card)); border-color: color-mix(in srgb, var(--warning) 35%, var(--border));">
@@ -500,14 +518,47 @@
         </div>
 
         <div class="surface-card p-5 sm:p-6 space-y-6">
-          <!-- Step 1: Stage Grid -->
-          <div class="space-y-2.5">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 class="text-sm font-semibold">1. 出題範囲を選択（複数選択可）</h2>
-              <span class="text-xs text-[var(--muted-foreground)]">「すべての範囲」選択時は個別解除</span>
+          <!-- Step 1: Custom Ranges Grid -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">1. 出題範囲を選択（複数選択可）</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">テスト範囲やチャプターなど、自分の学習に合わせて自由に範囲を作成できます。</p>
+              </div>
+              <button type="button" id="toggleRangeFormBtn"
+                class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] transition-colors cursor-pointer">
+                ＋ 新しい範囲を作成
+              </button>
             </div>
+
+            <!-- Inline Create Range Form -->
+            <form id="newRangeForm" class="hidden p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2.5 animate-in">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="space-y-1">
+                  <label for="newRangeName" class="block text-xs font-medium text-[var(--muted-foreground)]">範囲名 <span style="color: var(--error)">*</span></label>
+                  <input id="newRangeName" type="text" required maxlength="40" placeholder="例: 期末テスト、No.1〜200、多義語"
+                    class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-sm focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+                <div class="space-y-1">
+                  <label for="newRangeSub" class="block text-xs font-medium text-[var(--muted-foreground)]">メモ・説明（任意）</label>
+                  <input id="newRangeSub" type="text" maxlength="50" placeholder="例: 12月考査・最重要"
+                    class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-sm focus:outline-none focus:border-[var(--primary)]" />
+                </div>
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" id="cancelRangeBtn"
+                  class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                  キャンセル
+                </button>
+                <button type="submit"
+                  class="px-4 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+                  範囲を作成
+                </button>
+              </div>
+            </form>
+
             <div id="stageCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="group" aria-label="出題範囲">
-              <!-- Populated dynamically with live counts -->
+              <!-- Populated dynamically: すべての範囲 + カスタム範囲 + 未分類 + ★ 苦手のみ -->
             </div>
 
             <!-- Optional Word Number Range Filter -->
@@ -577,7 +628,7 @@
                 <input id="customCountInput" type="number" min="1" max="200" step="1" value="15" inputmode="numeric" aria-label="カスタム出題数"
                   class="w-24 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-sm font-semibold tabular-nums text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]" />
                 <span class="text-xs font-medium text-[var(--foreground)]">問</span>
-                <span id="customCountHint" class="text-xs text-[var(--muted-foreground)] tabular-nums">（最大 80問）</span>
+                <span id="customCountHint" class="text-xs text-[var(--muted-foreground)] tabular-nums">（対象なし）</span>
               </div>
             </div>
 
@@ -621,7 +672,7 @@
           <!-- Start Footer -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[var(--border)]">
             <div class="text-xs text-[var(--muted-foreground)]">
-              現在の設定: <strong id="setupSummaryText" class="text-[var(--foreground)] font-semibold">読込中...</strong>
+              現在の設定: <strong id="setupSummaryText" class="text-[var(--foreground)] font-semibold">すべての範囲 ・ 4択クイズ（英→日） ・ 0問 ・ 3秒</strong>
             </div>
             <button type="button" id="startBtn"
               class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 active:scale-[0.99] transition-all inline-flex items-center justify-center gap-2 cursor-pointer">
@@ -676,11 +727,10 @@
 
         <!-- 4-CHOICE CARD -->
         <div id="choiceCard" class="surface-card p-4 sm:p-6 space-y-3 sm:space-y-4">
-          <!-- Meta & Utility Actions -->
           <div class="flex items-center justify-between gap-2 text-xs shrink-0">
             <div class="flex flex-wrap items-center gap-1.5">
               <span id="qNoBadge" class="hidden px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono font-semibold tabular-nums text-[var(--foreground)]">No.1</span>
-              <span id="qStageBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Stage 1</span>
+              <span id="qRangeBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">未分類</span>
               <span id="qPosBadge" class="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">動詞</span>
             </div>
             <div class="flex items-center gap-1.5">
@@ -700,19 +750,16 @@
             </div>
           </div>
 
-          <!-- Question Prompt & Mini-Phrase -->
           <div class="text-center my-auto py-1 sm:py-2 space-y-2">
             <div id="qDirectionHint" class="text-xs text-[var(--muted-foreground)]">正しい日本語の意味を選んでください</div>
-            <div id="qPrompt" class="text-2xl sm:text-4xl font-bold tracking-tight break-words leading-tight">achieve</div>
+            <div id="qPrompt" class="text-2xl sm:text-4xl font-bold tracking-tight break-words leading-tight"></div>
             <div id="qPhraseWrap" class="min-h-[2rem] flex items-center justify-center">
               <span id="qPhrase" class="inline-block max-w-full px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs sm:text-sm text-[var(--muted-foreground)]"></span>
             </div>
           </div>
 
-          <!-- 4 Choices -->
           <div id="choicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 shrink-0"></div>
 
-          <!-- Fixed-Height Feedback Slot (prevents vertical layout jump / scroll) -->
           <div id="feedbackArea" class="feedback-slot px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0">
             <div class="min-w-0 flex-1">
               <div id="feedbackIdleHint" class="flex items-center justify-center sm:justify-start gap-4 text-xs text-[var(--muted-foreground)]">
@@ -739,7 +786,7 @@
           <div class="flex items-center justify-between gap-2 text-xs px-1">
             <div class="flex items-center gap-1.5">
               <span id="fcNoBadge" class="hidden px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] font-mono font-semibold tabular-nums text-[var(--foreground)]">No.1</span>
-              <span id="fcStageBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Stage 1</span>
+              <span id="fcRangeBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">未分類</span>
               <span id="fcPosBadge" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)]">動詞</span>
             </div>
             <div class="flex items-center gap-1.5">
@@ -761,7 +808,6 @@
 
           <div class="flashcard-scene cursor-pointer select-none" id="flashcardToggle" role="button" tabindex="0" aria-label="カードをめくる">
             <div id="flashcardInner" class="flashcard-inner">
-              <!-- Front Face -->
               <div class="flashcard-face surface-card p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-4">
                 <span class="text-xs font-semibold tracking-wider uppercase text-[var(--muted-foreground)]">Question</span>
                 <div class="space-y-3 my-auto">
@@ -773,7 +819,6 @@
                 <span class="text-xs text-[var(--muted-foreground)]">タップ または Space で裏面を表示</span>
               </div>
 
-              <!-- Back Face -->
               <div class="flashcard-face flashcard-back rounded-[14px] p-6 sm:p-8 flex flex-col items-center justify-between text-center gap-4">
                 <span class="text-xs font-semibold tracking-wider uppercase text-[var(--primary)]">Answer</span>
                 <div class="space-y-2.5 my-auto max-w-lg">
@@ -812,9 +857,7 @@
 
       <!-- RESULT VIEW -->
       <section id="resultView" class="hidden surface-card p-5 sm:p-7 space-y-6 animate-in">
-        <!-- Score Hero -->
         <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pb-5 border-b border-[var(--border)]">
-          <!-- SVG Ring Gauge -->
           <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
             <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
               <circle cx="50" cy="50" r="42" fill="none" stroke="var(--border)" stroke-width="8" />
@@ -828,7 +871,6 @@
             </div>
           </div>
 
-          <!-- Stats Breakdown -->
           <div class="text-center sm:text-left space-y-2">
             <div id="resultHeadline" class="text-lg sm:text-xl font-bold">セッション完了！</div>
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs tabular-nums">
@@ -848,7 +890,6 @@
           </div>
         </div>
 
-        <!-- Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button type="button" id="retryMissedBtn"
             class="hidden px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
@@ -864,7 +905,6 @@
           </button>
         </div>
 
-        <!-- Session Words Review List -->
         <div class="space-y-3 pt-2 border-t border-[var(--border)]">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-semibold">出題された単語の振り返り</h3>
@@ -880,10 +920,8 @@
 
     <!-- ==================== TAB 2: WORD LIST ==================== -->
     <section id="panel-words" role="tabpanel" class="hidden space-y-4 animate-in">
-      <!-- Search & Controls Card -->
       <div class="surface-card p-4 space-y-3">
         <div class="flex flex-wrap items-center gap-2.5">
-          <!-- Search Box -->
           <div class="relative flex-1 min-w-[200px]">
             <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
@@ -892,40 +930,31 @@
               class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[var(--primary)]" />
           </div>
 
-          <!-- Sort Order -->
           <select id="sortOrderSelect" aria-label="並び順"
             class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]">
             <option value="no">単語番号順 (No.昇順)</option>
-            <option value="default">登録・ステージ順</option>
+            <option value="default">登録順</option>
             <option value="weak">苦手・正答率の低い順</option>
             <option value="az">アルファベット順 (A-Z)</option>
           </select>
         </div>
 
-        <!-- Stage Filter Chips (Stage 1〜5 + Weak) -->
-        <div id="wordFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-0.5" role="group" aria-label="ステージ絞り込み">
-          <button type="button" data-filter="all" class="filter-chip is-active px-3 py-1 text-xs cursor-pointer">すべて</button>
-          <button type="button" data-filter="1" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 1</button>
-          <button type="button" data-filter="2" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 2</button>
-          <button type="button" data-filter="3" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 3</button>
-          <button type="button" data-filter="4" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 4</button>
-          <button type="button" data-filter="5" class="filter-chip px-3 py-1 text-xs cursor-pointer">Stage 5（多義語）</button>
-          <button type="button" data-filter="weak" class="filter-chip px-3 py-1 text-xs cursor-pointer">★ 苦手のみ</button>
+        <!-- Dynamic Custom Range Filter Chips -->
+        <div id="wordFilterChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap pt-0.5" role="group" aria-label="範囲絞り込み">
+          <!-- Populated dynamically -->
         </div>
       </div>
 
-      <!-- Summary Bar -->
       <div class="flex items-center justify-between px-1 text-xs text-[var(--muted-foreground)] tabular-nums">
         <span id="wordListSummary">表示中: 0語</span>
-        <span>🔊 で発音 ／ ★ で苦手マーク</span>
+        <span>🔊 発音 ／ ★ 苦手 ／ プルダウンで範囲移動</span>
       </div>
 
-      <!-- Responsive Word List Cards -->
       <div class="surface-card overflow-hidden">
         <div id="wordListContainer" class="divide-y divide-[var(--border)]"></div>
         <div id="wordTableEmpty" class="hidden py-12 px-4 text-center space-y-2">
           <div class="text-sm font-medium text-[var(--foreground)]">該当する単語が見つかりません</div>
-          <div class="text-xs text-[var(--muted-foreground)]">検索キーワードやステージ絞り込みを変更してみてください。</div>
+          <div class="text-xs text-[var(--muted-foreground)]">「追加・AI読取」から単語を登録するか、絞り込み条件を変更してみてください。</div>
         </div>
         <div id="wordLoadMoreWrap" class="hidden p-3 border-t border-[var(--border)] bg-[var(--background)] text-center">
           <button type="button" id="wordLoadMoreBtn"
@@ -938,7 +967,6 @@
 
     <!-- ==================== TAB 3: ADD / IMPORT ==================== -->
     <section id="panel-import" role="tabpanel" class="hidden space-y-4 animate-in">
-      <!-- Sub-navigation Switcher -->
       <div class="seg-group grid grid-cols-2 gap-1" role="tablist" aria-label="追加方法の選択">
         <button type="button" role="tab" aria-selected="true" data-subtab="ocr"
           class="import-subtab seg-btn py-2 px-2 text-xs sm:text-sm text-center cursor-pointer">
@@ -959,7 +987,6 @@
           </p>
         </div>
 
-        <!-- Drag & Drop / Camera Upload Zone -->
         <div class="space-y-3">
           <label id="ocrDropzone" class="dropzone block p-5 text-center cursor-pointer">
             <input id="ocrImageInput" type="file" accept="image/*" multiple class="hidden" />
@@ -974,19 +1001,13 @@
             </div>
           </label>
 
-          <!-- Selected Thumbnails -->
           <div id="ocrPreviewThumbs" class="hidden flex flex-wrap gap-2.5"></div>
 
-          <!-- Stage Destination & Run Button -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
             <div class="flex items-center gap-2">
-              <label for="ocrStageSelect" class="text-xs text-[var(--muted-foreground)] shrink-0">登録先:</label>
-              <select id="ocrStageSelect" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm">
-                <option value="1">Stage 1（基礎）</option>
-                <option value="2">Stage 2（標準）</option>
-                <option value="3">Stage 3（応用）</option>
-                <option value="4">Stage 4（難関・上級）</option>
-                <option value="5">Stage 5（多義語）</option>
+              <label for="ocrRangeSelect" class="text-xs text-[var(--muted-foreground)] shrink-0">登録先の範囲:</label>
+              <select id="ocrRangeSelect" class="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs sm:text-sm">
+                <option value="">未分類</option>
               </select>
             </div>
 
@@ -1000,7 +1021,6 @@
           <div id="ocrStatus" class="hidden text-xs px-3.5 py-2.5 rounded-lg border bg-[var(--background)]"></div>
         </div>
 
-        <!-- Extracted Preview Editor -->
         <div id="ocrResultBox" class="hidden space-y-3 pt-4 border-t border-[var(--border)]">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-sm font-semibold">読み取り結果の確認・編集</div>
@@ -1048,13 +1068,9 @@
                 class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-[var(--primary)]" />
             </div>
             <div class="space-y-1">
-              <label for="newStage" class="block text-xs font-medium text-[var(--muted-foreground)]">ステージ</label>
-              <select id="newStage" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
-                <option value="1">Stage 1（基礎）</option>
-                <option value="2">Stage 2（標準）</option>
-                <option value="3">Stage 3（応用）</option>
-                <option value="4">Stage 4（難関・上級）</option>
-                <option value="5">Stage 5（多義語）</option>
+              <label for="newRangeSelect" class="block text-xs font-medium text-[var(--muted-foreground)]">所属する範囲</label>
+              <select id="newRangeSelect" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
+                <option value="">未分類</option>
               </select>
             </div>
             <div class="space-y-1">
@@ -1086,11 +1102,11 @@
           </form>
         </div>
 
-        <!-- Safe Reset Card (no browser confirm dependency) -->
+        <!-- Safe Reset Card -->
         <div class="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-0.5">
             <div class="text-sm font-semibold">登録単語をすべて削除</div>
-            <div class="text-xs text-[var(--muted-foreground)]">このブラウザに保存されている単語データをすべて消去します。</div>
+            <div class="text-xs text-[var(--muted-foreground)]">登録されている単語データをすべて消去します（ログイン中はクラウド側も更新されます）。</div>
             <div id="resetMsg" class="text-xs text-[var(--muted-foreground)]"></div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -1116,28 +1132,84 @@
     </section>
   </div>
 
-  <script>
-    const STAGE_META = [
-      { id: "all", title: "すべての範囲", sub: "全ステージ横断" },
-      { id: "1", title: "Stage 1", sub: "基礎・頻出コア" },
-      { id: "2", title: "Stage 2", sub: "標準・共通テスト" },
-      { id: "3", title: "Stage 3", sub: "応用・難関大" },
-      { id: "4", title: "Stage 4", sub: "難関・上級" },
-      { id: "5", title: "Stage 5", sub: "多義語" },
-      { id: "weak", title: "★ 苦手のみ", sub: "要復習リスト" }
-    ];
+  <!-- ==================== MAIN APP & FIREBASE MODULE ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // Firebase 設定
+    // 自分の Firebase プロジェクトにデプロイする場合は下のプレースホルダーを書き換えてください。
+    // =========================================================================
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "word-trainer-app";
+    const resolvedFirebaseConfig = typeof __firebase_config !== "undefined"
+      ? JSON.parse(__firebase_config)
+      : MANUAL_FIREBASE_CONFIG;
+
+    const isFirebaseConfigured = Boolean(
+      resolvedFirebaseConfig &&
+      resolvedFirebaseConfig.apiKey &&
+      resolvedFirebaseConfig.apiKey !== "YOUR_API_KEY" &&
+      resolvedFirebaseConfig.projectId &&
+      resolvedFirebaseConfig.projectId !== "YOUR_PROJECT_ID"
+    );
+
+    let firebaseApp = null;
+    let auth = null;
+    let db = null;
+    let googleProvider = null;
+
+    if (isFirebaseConfigured) {
+      try {
+        firebaseApp = initializeApp(resolvedFirebaseConfig);
+        auth = getAuth(firebaseApp);
+        db = getFirestore(firebaseApp);
+        googleProvider = new GoogleAuthProvider();
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+      }
+    }
 
     // Cloudflare Pages Functions endpoint for image OCR
     const OCR_API_ENDPOINT = "/api/ocr";
-    const STORAGE_KEY_WORDS = "sisutan_trainer_words_v3";
-    const STORAGE_KEY_STATS = "sisutan_trainer_stats_v1";
 
-    // Application State (starts empty with 0 words; user adds words via OCR or manual entry)
+    // ==================== APPLICATION STATE ====================
+    // In-memory state (synced with Cloud Firestore when signed in)
     let words = [];
-    let stats = {};
+    let customRanges = []; // [{ id: "range_...", name: "期末テスト", sub: "12月考査" }]
+    let stats = {};        // { [normalizedEn]: { correct, wrong, weak } }
+
+    let currentUser = null;
+    let unsubscribeCloud = null;
+    let cloudSaveTimer = null;
+    let isApplyingRemoteSnapshot = false;
 
     let setupState = {
-      stages: ["all"],
+      ranges: ["all"], // "all", "unassigned", "weak", or custom range id
       noFrom: null,
       noTo: null,
       mode: "choice",
@@ -1150,23 +1222,11 @@
       autoNext: true
     };
 
+    let pendingDeleteRangeId = null;
+
     let autoNextTimer = null;
     let questionTimerId = null;
     let questionDeadline = 0;
-
-    function clearAutoNextTimer() {
-      if (autoNextTimer !== null) {
-        clearTimeout(autoNextTimer);
-        autoNextTimer = null;
-      }
-    }
-
-    function clearQuestionTimer() {
-      if (questionTimerId !== null) {
-        clearInterval(questionTimerId);
-        questionTimerId = null;
-      }
-    }
 
     let session = {
       active: false,
@@ -1177,7 +1237,7 @@
       autoNext: true,
       timeLimit: 3,
       queue: [],
-      results: [], // { word, correct }
+      results: [],
       index: 0,
       correct: 0,
       streak: 0,
@@ -1196,6 +1256,44 @@
 
     // ==================== HELPERS ====================
     const $ = (id) => document.getElementById(id);
+
+    function showNotice(msg, tone = "info") {
+      const wrap = $("globalNoticeWrap");
+      const box = $("globalNotice");
+      $("globalNoticeText").textContent = msg;
+      wrap.classList.remove("hidden");
+      if (tone === "error") {
+        box.style.borderColor = "var(--error)";
+        box.style.color = "var(--error)";
+        box.style.backgroundColor = "color-mix(in srgb, var(--error) 8%, var(--card))";
+      } else if (tone === "success") {
+        box.style.borderColor = "var(--success)";
+        box.style.color = "var(--success)";
+        box.style.backgroundColor = "color-mix(in srgb, var(--success) 8%, var(--card))";
+      } else {
+        box.style.borderColor = "var(--primary)";
+        box.style.color = "var(--foreground)";
+        box.style.backgroundColor = "color-mix(in srgb, var(--primary) 8%, var(--card))";
+      }
+    }
+
+    $("globalNoticeClose").addEventListener("click", () => {
+      $("globalNoticeWrap").classList.add("hidden");
+    });
+
+    function clearAutoNextTimer() {
+      if (autoNextTimer !== null) {
+        clearTimeout(autoNextTimer);
+        autoNextTimer = null;
+      }
+    }
+
+    function clearQuestionTimer() {
+      if (questionTimerId !== null) {
+        clearInterval(questionTimerId);
+        questionTimerId = null;
+      }
+    }
 
     function normalizeKey(en) {
       return String(en || "").trim().toLowerCase();
@@ -1220,7 +1318,6 @@
       if (!phrase) return "";
       const cleanWord = String(targetWord || "").trim();
       if (!cleanWord || cleanWord.length < 3) return escapeHtml(phrase);
-      // Match word or simple inflected forms (e.g. exist -> exists, include -> included)
       const stem = cleanWord.endsWith("e") && cleanWord.length > 4
         ? cleanWord.slice(0, -1)
         : cleanWord;
@@ -1247,57 +1344,41 @@
       return a;
     }
 
+    function sanitizeRangeRecord(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const id = String(raw.id || "").trim();
+      const name = String(raw.name || "").trim();
+      if (!id || !name) return null;
+      return {
+        id,
+        name,
+        sub: String(raw.sub || "").trim()
+      };
+    }
+
     function sanitizeWordRecord(raw) {
       if (!raw || typeof raw !== "object") return null;
       const en = String(raw.en || "").trim();
       const ja = String(raw.ja || "").trim();
       if (!en || !ja) return null;
-      const parsedStage = Math.floor(Number(raw.stage));
-      const stage = Number.isFinite(parsedStage) && parsedStage >= 1 && parsedStage <= 5 ? parsedStage : 1;
+      // Support both rangeId (new) and legacy stage field
+      const rawRange = raw.rangeId !== undefined ? raw.rangeId : raw.stage;
+      const rangeId = rawRange ? String(rawRange).trim() : "";
       return {
         no: parsePositiveInt(raw.no),
         en,
         ja,
-        stage,
+        rangeId,
         pos: String(raw.pos || "その他").trim() || "その他",
         phrase: String(raw.phrase || "").trim(),
         phraseJa: String(raw.phraseJa || "").trim()
       };
     }
 
-    // ==================== LOCAL STORAGE ====================
-    function saveWords() {
-      try {
-        localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(words));
-      } catch (err) {
-        console.error("Failed to save words:", err);
-      }
-    }
-
-    function saveStats() {
-      try {
-        localStorage.setItem(STORAGE_KEY_STATS, JSON.stringify(stats));
-      } catch (err) {
-        console.error("Failed to save stats:", err);
-      }
-    }
-
-    function loadData() {
-      try {
-        const savedWords = JSON.parse(localStorage.getItem(STORAGE_KEY_WORDS));
-        words = Array.isArray(savedWords)
-          ? savedWords.map(sanitizeWordRecord).filter(Boolean)
-          : [];
-      } catch {
-        words = [];
-      }
-
-      try {
-        const savedStats = JSON.parse(localStorage.getItem(STORAGE_KEY_STATS));
-        stats = savedStats && typeof savedStats === "object" ? savedStats : {};
-      } catch {
-        stats = {};
-      }
+    function getRangeName(rangeId) {
+      if (!rangeId) return "未分類";
+      const found = customRanges.find(r => r.id === String(rangeId));
+      return found ? found.name : "未分類";
     }
 
     function getStat(word) {
@@ -1307,6 +1388,190 @@
       }
       return stats[key];
     }
+
+    // ==================== CLOUD FIRESTORE SYNC ====================
+    function setSyncBadge(text, tone = "normal") {
+      const badge = $("syncStatusBadge");
+      if (!text) {
+        badge.classList.add("hidden");
+        return;
+      }
+      badge.textContent = text;
+      badge.classList.remove("hidden");
+      if (tone === "success") {
+        badge.style.color = "var(--success)";
+        badge.style.borderColor = "color-mix(in srgb, var(--success) 40%, var(--border))";
+      } else if (tone === "error") {
+        badge.style.color = "var(--error)";
+        badge.style.borderColor = "var(--error)";
+      } else {
+        badge.style.color = "var(--muted-foreground)";
+        badge.style.borderColor = "var(--border)";
+      }
+    }
+
+    function getUserStateDocRef(uid) {
+      // Strict Firestore private user path: /artifacts/{appId}/users/{userId}/{collectionName}/{docId}
+      return doc(db, "artifacts", appId, "users", uid, "trainer", "state");
+    }
+
+    function scheduleCloudSave() {
+      if (!currentUser || !db || isApplyingRemoteSnapshot) return;
+      clearTimeout(cloudSaveTimer);
+      setSyncBadge("保存中...");
+      cloudSaveTimer = setTimeout(async () => {
+        if (!currentUser || !db) return;
+        try {
+          await setDoc(getUserStateDocRef(currentUser.uid), {
+            words,
+            ranges: customRanges,
+            stats,
+            updatedAt: serverTimestamp()
+          });
+          setSyncBadge("クラウド同期済", "success");
+        } catch (err) {
+          console.error("Firestore save error:", err);
+          setSyncBadge("同期エラー", "error");
+          showNotice("クラウドへの保存に失敗しました。通信環境やFirestoreルールをご確認ください。", "error");
+        }
+      }, 650);
+    }
+
+    function subscribeUserCloudData(uid) {
+      if (!db || !uid) return;
+      if (unsubscribeCloud) {
+        unsubscribeCloud();
+        unsubscribeCloud = null;
+      }
+      setSyncBadge("読込中...");
+      let isInitialLoad = true;
+
+      unsubscribeCloud = onSnapshot(
+        getUserStateDocRef(uid),
+        (snap) => {
+          isApplyingRemoteSnapshot = true;
+          try {
+            if (snap.exists()) {
+              const data = snap.data() || {};
+              const remoteRanges = Array.isArray(data.ranges)
+                ? data.ranges.map(sanitizeRangeRecord).filter(Boolean)
+                : [];
+              const remoteWords = Array.isArray(data.words)
+                ? data.words.map(sanitizeWordRecord).filter(Boolean)
+                : [];
+              const remoteStats = data.stats && typeof data.stats === "object" ? data.stats : {};
+
+              if (isInitialLoad && (words.length > 0 || customRanges.length > 0)) {
+                // Merge any pre-login in-memory items with cloud data on first sign-in
+                const rangeMap = new Map(remoteRanges.map(r => [r.id, r]));
+                customRanges.forEach(r => { if (!rangeMap.has(r.id)) rangeMap.set(r.id, r); });
+                customRanges = Array.from(rangeMap.values());
+
+                const wordMap = new Map(remoteWords.map(w => [normalizeKey(w.en), w]));
+                words.forEach(w => {
+                  const k = normalizeKey(w.en);
+                  if (!wordMap.has(k)) wordMap.set(k, w);
+                });
+                words = Array.from(wordMap.values());
+                stats = { ...stats, ...remoteStats };
+                isApplyingRemoteSnapshot = false;
+                scheduleCloudSave();
+              } else {
+                customRanges = remoteRanges;
+                words = remoteWords;
+                stats = remoteStats;
+              }
+            } else if (isInitialLoad && (words.length > 0 || customRanges.length > 0)) {
+              // First login with existing in-memory data: push to cloud
+              isApplyingRemoteSnapshot = false;
+              scheduleCloudSave();
+            }
+            isInitialLoad = false;
+            syncAllUIs();
+            setSyncBadge("クラウド同期済", "success");
+          } finally {
+            isApplyingRemoteSnapshot = false;
+          }
+        },
+        (err) => {
+          console.error("Firestore snapshot error:", err);
+          setSyncBadge("同期エラー", "error");
+          showNotice("クラウドデータの読み込みに失敗しました。Firestoreのルール設定をご確認ください。", "error");
+        }
+      );
+    }
+
+    async function handleAuthAction() {
+      if (!isFirebaseConfigured || !auth) {
+        showNotice("Firebase設定が未入力です。index.html 内の MANUAL_FIREBASE_CONFIG にご自身のプロジェクト設定値を入力してください。", "error");
+        return;
+      }
+      try {
+        if (currentUser && !currentUser.isAnonymous) {
+          await signOut(auth);
+          showNotice("ログアウトしました。", "info");
+        } else {
+          await signInWithPopup(auth, googleProvider);
+          showNotice("Googleアカウントでログインしました。データは自動でクラウド保存されます。", "success");
+        }
+      } catch (err) {
+        console.error("Auth error:", err);
+        showNotice(`ログイン処理に失敗しました: ${err?.message || err}`, "error");
+      }
+    }
+
+    $("authBtn").addEventListener("click", handleAuthAction);
+    $("bannerLoginBtn").addEventListener("click", handleAuthAction);
+
+    // ==================== CUSTOM RANGES LOGIC ====================
+    function createCustomRange(name, sub = "") {
+      const trimmed = String(name || "").trim();
+      if (!trimmed) return;
+      const newRange = {
+        id: "range_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        name: trimmed,
+        sub: String(sub || "").trim()
+      };
+      customRanges.push(newRange);
+      syncAllUIs();
+      scheduleCloudSave();
+    }
+
+    function deleteCustomRange(rangeId) {
+      customRanges = customRanges.filter(r => r.id !== rangeId);
+      // Move words belonging to deleted range to "未分類" instead of deleting words
+      words.forEach(w => {
+        if (w.rangeId === rangeId) w.rangeId = "";
+      });
+      setupState.ranges = setupState.ranges.filter(id => id !== rangeId);
+      if (setupState.ranges.length === 0) setupState.ranges = ["all"];
+      if (wordListState.filter === rangeId) wordListState.filter = "all";
+      pendingDeleteRangeId = null;
+      syncAllUIs();
+      scheduleCloudSave();
+    }
+
+    $("toggleRangeFormBtn").addEventListener("click", () => {
+      const form = $("newRangeForm");
+      const willShow = form.classList.contains("hidden");
+      form.classList.toggle("hidden", !willShow);
+      if (willShow) $("newRangeName").focus();
+    });
+
+    $("cancelRangeBtn").addEventListener("click", () => {
+      $("newRangeForm").reset();
+      $("newRangeForm").classList.add("hidden");
+    });
+
+    $("newRangeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("newRangeName").value.trim();
+      const sub = $("newRangeSub").value.trim();
+      if (!name) return;
+      createCustomRange(name, sub);
+      e.target.reset();
+      $("newRangeForm").classList.add("hidden");
+    });
 
     // ==================== FILTERING & RANGE LOGIC ====================
     function isNoRangeInverted() {
@@ -1326,16 +1591,21 @@
       return `〜No.${to}`;
     }
 
-    function getFilteredPool(stageVal, applyNoRange = false) {
-      const list = Array.isArray(stageVal) ? stageVal : [stageVal];
+    function getFilteredPool(rangeVal, applyNoRange = false) {
+      const list = Array.isArray(rangeVal) ? rangeVal : [rangeVal];
+      const validIds = new Set(customRanges.map(r => r.id));
       let pool;
+
       if (list.includes("all")) {
         pool = [...words];
       } else {
         const includeWeak = list.includes("weak");
-        const stageNums = new Set(list.filter(s => s !== "weak").map(Number));
+        const includeUnassigned = list.includes("unassigned");
+        const selectedIds = new Set(list.filter(s => s !== "weak" && s !== "unassigned"));
         pool = words.filter(w => {
-          if (stageNums.has(Number(w.stage))) return true;
+          const rid = w.rangeId && validIds.has(w.rangeId) ? w.rangeId : "";
+          if (rid && selectedIds.has(rid)) return true;
+          if (includeUnassigned && !rid) return true;
           if (includeWeak && getStat(w).weak) return true;
           return false;
         });
@@ -1357,20 +1627,18 @@
       return pool;
     }
 
-    function toggleStageSelection(stageId) {
-      if (stageId === "all") {
-        setupState.stages = ["all"];
+    function toggleRangeSelection(rangeId) {
+      if (rangeId === "all") {
+        setupState.ranges = ["all"];
       } else {
-        const current = setupState.stages.filter(s => s !== "all");
-        const idx = current.indexOf(stageId);
+        const current = setupState.ranges.filter(s => s !== "all");
+        const idx = current.indexOf(rangeId);
         if (idx >= 0) {
           current.splice(idx, 1);
-          setupState.stages = current.length > 0 ? current : ["all"];
+          setupState.ranges = current.length > 0 ? current : ["all"];
         } else {
-          current.push(stageId);
-          const order = STAGE_META.map(m => m.id);
-          current.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-          setupState.stages = current;
+          current.push(rangeId);
+          setupState.ranges = current;
         }
       }
       $("setupWarning").classList.add("hidden");
@@ -1378,13 +1646,14 @@
       updateSetupSummary();
     }
 
-    function formatSelectedStagesLabel() {
-      const list = setupState.stages;
+    function formatSelectedRangesLabel() {
+      const list = setupState.ranges;
       if (list.includes("all") || list.length === 0) return "すべての範囲";
       return list
         .map(id => {
-          const meta = STAGE_META.find(s => s.id === id);
-          return meta ? meta.title : id;
+          if (id === "weak") return "★ 苦手のみ";
+          if (id === "unassigned") return "未分類";
+          return getRangeName(id);
         })
         .join(" + ");
     }
@@ -1400,13 +1669,21 @@
       } catch { /* ignore */ }
     }
 
-    // ==================== HEADER & SETUP RENDERING ====================
+    // ==================== HEADER, RANGES & SETUP RENDERING ====================
+    function syncAllUIs() {
+      updateAllStatsUI();
+      renderWordFilterChips();
+      renderRangeSelects();
+      if (!$("panel-words").classList.contains("hidden")) {
+        renderWordList();
+      }
+    }
+
     function updateAllStatsUI() {
       const weakCount = words.filter(w => getStat(w).weak).length;
       $("headerTotalBadge").textContent = `収録 ${words.length}語`;
       $("headerWeakBadge").textContent = `苦手 ${weakCount}語`;
 
-      // Quick weak review banner on setup screen
       $("weakQuickBanner").classList.toggle("hidden", weakCount === 0);
       $("weakBannerCount").textContent = String(weakCount);
 
@@ -1418,29 +1695,102 @@
       const grid = $("stageCardsGrid");
       grid.innerHTML = "";
 
-      STAGE_META.forEach(meta => {
-        const pool = getFilteredPool(meta.id, false);
-        const isActive = setupState.stages.includes(meta.id);
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.setAttribute("role", "checkbox");
-        btn.setAttribute("aria-checked", String(isActive));
-        const spanClass = meta.id === "all" ? "col-span-2" : "";
-        btn.className = `select-card ${spanClass} p-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer ${isActive ? "is-active" : ""}`;
+      const cards = [
+        { id: "all", title: "すべての範囲", sub: "登録単語すべて", deletable: false, span2: true },
+        ...customRanges.map(r => ({
+          id: r.id,
+          title: r.name,
+          sub: r.sub || "自作範囲",
+          deletable: true,
+          span2: false
+        })),
+        { id: "unassigned", title: "未分類", sub: "範囲未設定の単語", deletable: false, span2: false },
+        { id: "weak", title: "★ 苦手のみ", sub: "要復習リスト", deletable: false, span2: false }
+      ];
 
-        const titleColor = meta.id === "weak" && !isActive ? "color: var(--foreground);" : "";
-        btn.innerHTML = `
+      cards.forEach(meta => {
+        const pool = getFilteredPool(meta.id, false);
+        const isActive = setupState.ranges.includes(meta.id);
+        const isConfirming = meta.deletable && pendingDeleteRangeId === meta.id;
+
+        const card = document.createElement("div");
+        card.setAttribute("role", "checkbox");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-checked", String(isActive));
+        const spanClass = meta.span2 ? "col-span-2" : "";
+        card.className = `select-card ${spanClass} p-3 text-left flex flex-col justify-between gap-1.5 cursor-pointer relative ${isActive ? "is-active" : ""}`;
+
+        card.innerHTML = `
           <div class="flex items-center justify-between gap-1.5 w-full">
-            <span class="text-xs sm:text-sm font-bold truncate" style="${titleColor}">${escapeHtml(meta.title)}</span>
+            <span class="text-xs sm:text-sm font-bold truncate">${escapeHtml(meta.title)}</span>
             <span class="px-2 py-0.5 rounded-full text-xs tabular-nums font-semibold shrink-0"
                   style="background-color: color-mix(in srgb, var(--foreground) 7%, var(--card)); color: var(--foreground);">
               ${pool.length}語
             </span>
           </div>
-          <div class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(meta.sub)}</div>
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(meta.sub)}</span>
+            ${
+              meta.deletable
+                ? isConfirming
+                  ? `<span class="inline-flex items-center gap-1 shrink-0">
+                       <button type="button" class="range-del-yes px-1.5 py-0.5 rounded text-[11px] font-semibold cursor-pointer" style="background-color: var(--error); color: var(--background);">削除</button>
+                       <button type="button" class="range-del-no px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[11px] text-[var(--muted-foreground)] cursor-pointer">戻す</button>
+                     </span>`
+                  : `<button type="button" class="range-del-req text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] px-1 cursor-pointer shrink-0" title="この範囲を削除">削除</button>`
+                : ""
+            }
+          </div>
         `;
-        btn.addEventListener("click", () => toggleStageSelection(meta.id));
-        grid.appendChild(btn);
+
+        card.addEventListener("click", () => toggleRangeSelection(meta.id));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            toggleRangeSelection(meta.id);
+          }
+        });
+
+        const delReq = card.querySelector(".range-del-req");
+        if (delReq) {
+          delReq.addEventListener("click", (e) => {
+            e.stopPropagation();
+            pendingDeleteRangeId = meta.id;
+            renderStageCards();
+          });
+        }
+        const delYes = card.querySelector(".range-del-yes");
+        if (delYes) {
+          delYes.addEventListener("click", (e) => {
+            e.stopPropagation();
+            deleteCustomRange(meta.id);
+          });
+        }
+        const delNo = card.querySelector(".range-del-no");
+        if (delNo) {
+          delNo.addEventListener("click", (e) => {
+            e.stopPropagation();
+            pendingDeleteRangeId = null;
+            renderStageCards();
+          });
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function renderRangeSelects() {
+      const optionsHtml = `<option value="">未分類</option>` +
+        customRanges.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join("");
+
+      ["ocrRangeSelect", "newRangeSelect"].forEach(id => {
+        const sel = $(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (customRanges.some(r => r.id === prev)) {
+          sel.value = prev;
+        }
       });
     }
 
@@ -1456,15 +1806,14 @@
     }
 
     function updateSetupSummary() {
-      const stagesLabel = formatSelectedStagesLabel();
-      const rangeLabel = formatNoRangeLabel();
-      const poolLen = getFilteredPool(setupState.stages, true).length;
+      const rangesLabel = formatSelectedRangesLabel();
+      const rangeNoLabel = formatNoRangeLabel();
+      const poolLen = getFilteredPool(setupState.ranges, true).length;
       const modeLabel = setupState.mode === "choice" ? "4択クイズ" : "フラッシュカード";
       const dirLabel = setupState.direction === "en-ja" ? "英→日" : "日→英";
       const actualCount = getResolvedCount(poolLen);
       const timeLabel = setupState.timeLimit > 0 ? `${setupState.timeLimit}秒` : "制限なし";
 
-      // Update Word Number Range live badge
       const badge = $("noRangeMatchBadge");
       const clearBtn = $("noRangeClearBtn");
       clearBtn.classList.toggle("hidden", !hasNoRangeFilter());
@@ -1475,18 +1824,17 @@
         badge.textContent = "開始 ≦ 終了 で入力してください";
         badge.style.color = "var(--error)";
       } else {
-        badge.textContent = `${rangeLabel}：該当 ${poolLen}語`;
+        badge.textContent = `${rangeNoLabel}：該当 ${poolLen}語`;
         badge.style.color = poolLen > 0 ? "var(--primary)" : "var(--error)";
       }
 
       $("customCountInput").max = String(Math.max(1, poolLen));
       $("customCountHint").textContent = poolLen > 0 ? `（最大 ${poolLen}問）` : "（対象なし）";
 
-      const scopeLabel = rangeLabel ? `${stagesLabel}（${rangeLabel}）` : stagesLabel;
+      const scopeLabel = rangeNoLabel ? `${rangesLabel}（${rangeNoLabel}）` : rangesLabel;
       $("setupSummaryText").textContent = `${scopeLabel} ・ ${modeLabel}（${dirLabel}） ・ ${actualCount}問 ・ ${timeLabel}`;
     }
 
-    // Word Number Range Listeners
     function syncNoRangeFromInputs() {
       setupState.noFrom = parsePositiveInt($("noFromInput").value);
       setupState.noTo = parsePositiveInt($("noToInput").value);
@@ -1511,6 +1859,7 @@
         $("panel-" + name).classList.toggle("hidden", name !== tabName);
       });
       if (tabName === "words") {
+        renderWordFilterChips();
         renderWordList();
       }
     }
@@ -1522,7 +1871,6 @@
     $("headerWeakShortcut").addEventListener("click", () => {
       wordListState.filter = "weak";
       wordListState.limit = 50;
-      syncWordFilterChips();
       switchTab("words");
     });
 
@@ -1582,7 +1930,7 @@
     bindSwitch("speakSwitch", "autoSpeak");
 
     $("quickWeakStartBtn").addEventListener("click", () => {
-      setupState.stages = ["weak"];
+      setupState.ranges = ["weak"];
       setupState.noFrom = null;
       setupState.noTo = null;
       $("noFromInput").value = "";
@@ -1607,7 +1955,7 @@
     function startSession(customQueue = null) {
       clearAutoNextTimer();
       clearQuestionTimer();
-      const { stages, mode, direction, count, showPhrase, autoSpeak, autoNext, timeLimit } = setupState;
+      const { ranges, mode, direction, count, showPhrase, autoSpeak, autoNext, timeLimit } = setupState;
 
       if (!customQueue && isNoRangeInverted()) {
         $("setupWarning").textContent = "単語番号の範囲指定が逆になっています。開始番号 ≦ 終了番号 になるよう入力してください。";
@@ -1615,15 +1963,13 @@
         return;
       }
 
-      let pool = customQueue ? [...customQueue] : getFilteredPool(stages, true);
+      let pool = customQueue ? [...customQueue] : getFilteredPool(ranges, true);
 
       if (pool.length === 0) {
         if (!customQueue && hasNoRangeFilter()) {
-          $("setupWarning").textContent = `指定した単語番号の範囲（${formatNoRangeLabel()}）に該当する単語がありません。番号範囲やステージ設定を見直してください。`;
-        } else if (stages.includes("weak")) {
-          $("setupWarning").textContent = stages.length > 1
-            ? "選択されたステージ内に苦手マーク（★）付きの単語がまだありません。"
-            : "苦手マーク（★）付きの単語がまだありません。クイズ中や単語帳タブで★を付けると復習できます。";
+          $("setupWarning").textContent = `指定した単語番号の範囲（${formatNoRangeLabel()}）に該当する単語がありません。`;
+        } else if (ranges.includes("weak")) {
+          $("setupWarning").textContent = "苦手マーク（★）付きの単語がまだありません。クイズ中や単語帳タブで★を付けると復習できます。";
         } else {
           $("setupWarning").textContent = "選択した範囲に単語がありません。「追加・AI読取」から単語を追加してください。";
         }
@@ -1695,13 +2041,12 @@
       if (!word) return;
       const st = getStat(word);
       st.weak = !st.weak;
-      saveStats();
+      scheduleCloudSave();
       updateStarUI(word);
       updateAllStatsUI();
     }
 
     function buildChoices(correctWord) {
-      // Fast O(1) random sampling so 4-choice generation stays instant even with 10,000+ words
       const correctKey = normalizeKey(correctWord.en);
       const usedKeys = new Set([correctKey]);
       const usedJa = new Set([String(correctWord.ja || "").trim()]);
@@ -1723,7 +2068,6 @@
           }
         }
       } else {
-        // First pass: prefer same part of speech
         for (let attempt = 0; attempt < 60 && distractors.length < 3; attempt++) {
           const cand = words[Math.floor(Math.random() * total)];
           if (cand.pos !== correctWord.pos) continue;
@@ -1735,7 +2079,6 @@
             distractors.push(cand);
           }
         }
-        // Second pass: fill remaining from any part of speech
         for (let attempt = 0; attempt < 80 && distractors.length < 3; attempt++) {
           const cand = words[Math.floor(Math.random() * total)];
           const k = normalizeKey(cand.en);
@@ -1748,7 +2091,6 @@
         }
       }
 
-      // Final fallback if duplicate translations prevented reaching 3 distractors
       if (distractors.length < 3) {
         for (const cand of shuffle(words)) {
           const k = normalizeKey(cand.en);
@@ -1813,7 +2155,7 @@
       session.streak = 0;
       session.missed.push(currentWord);
       session.results.push({ word: currentWord, correct: false });
-      saveStats();
+      scheduleCloudSave();
       updateAllStatsUI();
       updateStarUI(currentWord);
 
@@ -1884,14 +2226,14 @@
       updateStarUI(word);
 
       const wordNo = parsePositiveInt(word.no);
+      const rangeName = getRangeName(word.rangeId);
 
       if (session.mode === "choice") {
         $("qNoBadge").classList.toggle("hidden", wordNo === null);
         if (wordNo !== null) $("qNoBadge").textContent = `No.${wordNo}`;
-        $("qStageBadge").textContent = `Stage ${word.stage || 1}`;
+        $("qRangeBadge").textContent = rangeName;
         $("qPosBadge").textContent = word.pos || "単語";
 
-        // Reset fixed-height feedback slot to idle state
         const fb = $("feedbackArea");
         fb.style.borderColor = "var(--border)";
         fb.style.backgroundColor = "var(--background)";
@@ -1933,10 +2275,9 @@
           grid.appendChild(btn);
         });
       } else {
-        // Flashcard
         $("fcNoBadge").classList.toggle("hidden", wordNo === null);
         if (wordNo !== null) $("fcNoBadge").textContent = `No.${wordNo}`;
-        $("fcStageBadge").textContent = `Stage ${word.stage || 1}`;
+        $("fcRangeBadge").textContent = rangeName;
         $("fcPosBadge").textContent = word.pos || "単語";
         $("flashcardInner").classList.remove("is-flipped");
 
@@ -1991,7 +2332,7 @@
         session.missed.push(currentWord);
       }
       session.results.push({ word: currentWord, correct: isCorrect });
-      saveStats();
+      scheduleCloudSave();
       updateAllStatsUI();
       updateStarUI(currentWord);
 
@@ -2058,7 +2399,7 @@
         session.missed.push(currentWord);
       }
       session.results.push({ word: currentWord, correct: known });
-      saveStats();
+      scheduleCloudSave();
       updateAllStatsUI();
       goNext();
     }
@@ -2117,7 +2458,7 @@
         row.querySelector(".rev-speak").addEventListener("click", () => speakText(word.en));
         row.querySelector(".rev-star").addEventListener("click", () => {
           st.weak = !st.weak;
-          saveStats();
+          scheduleCloudSave();
           updateAllStatsUI();
           renderReviewList();
         });
@@ -2133,8 +2474,7 @@
       const total = session.queue.length;
       const acc = total > 0 ? Math.round((session.correct / total) * 100) : 0;
 
-      // Animate SVG gauge
-      const circumference = 2 * Math.PI * 42; // ~263.89
+      const circumference = 2 * Math.PI * 42;
       const ring = $("resultRingCircle");
       ring.style.stroke = acc >= 80 ? "var(--success)" : "var(--primary)";
       ring.style.strokeDashoffset = String(circumference);
@@ -2152,7 +2492,6 @@
 
       $("retryMissedBtn").classList.toggle("hidden", session.missed.length === 0);
 
-      // Default to "all" when perfect, otherwise "missed"
       reviewShowAll = session.missed.length === 0;
       $("reviewTabMissed").setAttribute("aria-pressed", String(!reviewShowAll));
       $("reviewTabAll").setAttribute("aria-pressed", String(reviewShowAll));
@@ -2172,7 +2511,6 @@
       renderReviewList();
     });
 
-    // Quiz Buttons & Keyboard Shortcuts
     $("startBtn").addEventListener("click", () => startSession());
     $("quitBtn").addEventListener("click", () => {
       session.active = false;
@@ -2250,31 +2588,44 @@
     });
 
     // ==================== TAB 2: WORD LIST ====================
-    function syncWordFilterChips() {
-      document.querySelectorAll("#wordFilterChips .filter-chip").forEach(chip => {
-        chip.classList.toggle("is-active", chip.dataset.filter === wordListState.filter);
+    function renderWordFilterChips() {
+      const wrap = $("wordFilterChips");
+      wrap.innerHTML = "";
+      const items = [
+        { id: "all", label: "すべて" },
+        ...customRanges.map(r => ({ id: r.id, label: r.name })),
+        { id: "unassigned", label: "未分類" },
+        { id: "weak", label: "★ 苦手のみ" }
+      ];
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.filter = item.id;
+        btn.className = `filter-chip px-3 py-1 text-xs cursor-pointer ${wordListState.filter === item.id ? "is-active" : ""}`;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          wordListState.filter = item.id;
+          wordListState.limit = 50;
+          renderWordFilterChips();
+          renderWordList();
+        });
+        wrap.appendChild(btn);
       });
     }
-
-    document.querySelectorAll("#wordFilterChips .filter-chip").forEach(chip => {
-      chip.addEventListener("click", () => {
-        wordListState.filter = chip.dataset.filter;
-        wordListState.limit = 50;
-        syncWordFilterChips();
-        renderWordList();
-      });
-    });
 
     function renderWordList() {
       const q = $("searchInput").value.trim().toLowerCase();
       const sortMode = $("sortOrderSelect").value;
-      const stageFilter = wordListState.filter;
+      const rangeFilter = wordListState.filter;
+      const validIds = new Set(customRanges.map(r => r.id));
       const container = $("wordListContainer");
       container.innerHTML = "";
 
       let filtered = words.filter(w => {
-        if (stageFilter === "weak" && !getStat(w).weak) return false;
-        if (stageFilter !== "all" && stageFilter !== "weak" && Number(w.stage) !== Number(stageFilter)) return false;
+        const rid = w.rangeId && validIds.has(w.rangeId) ? w.rangeId : "";
+        if (rangeFilter === "weak" && !getStat(w).weak) return false;
+        if (rangeFilter === "unassigned" && rid !== "") return false;
+        if (rangeFilter !== "all" && rangeFilter !== "weak" && rangeFilter !== "unassigned" && rid !== rangeFilter) return false;
         if (!q) return true;
         const noStr = w.no != null ? String(w.no) : "";
         return (
@@ -2323,6 +2674,10 @@
         const total = st.correct + st.wrong;
         const rate = total > 0 ? `${Math.round((st.correct / total) * 100)}%` : "未回答";
         const isConfirmingDelete = wordListState.pendingDeleteKey === key;
+        const currentRid = w.rangeId && validIds.has(w.rangeId) ? w.rangeId : "";
+
+        const rangeSelectOptions = `<option value="" ${currentRid === "" ? "selected" : ""}>未分類</option>` +
+          customRanges.map(r => `<option value="${escapeHtml(r.id)}" ${currentRid === r.id ? "selected" : ""}>${escapeHtml(r.name)}</option>`).join("");
 
         const row = document.createElement("div");
         row.className = "p-3.5 sm:px-5 flex items-start justify-between gap-3 hover:bg-[var(--background)] transition-colors";
@@ -2337,7 +2692,9 @@
                 ${wordNo !== null ? `<span class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] font-mono text-xs font-semibold tabular-nums text-[var(--muted-foreground)]">No.${wordNo}</span>` : ""}
                 <span class="font-bold text-base text-[var(--foreground)] break-words">${escapeHtml(w.en)}</span>
                 <button type="button" class="speak-word px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs hover:border-[var(--primary)] cursor-pointer" title="発音を聞く">🔊</button>
-                <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium">Stage ${escapeHtml(w.stage || 1)}</span>
+                <select class="move-range rounded border border-[var(--border)] bg-[var(--background)] px-1.5 py-0.5 text-xs text-[var(--foreground)] cursor-pointer" title="所属範囲を変更">
+                  ${rangeSelectOptions}
+                </select>
                 ${w.pos ? `<span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(w.pos)}</span>` : ""}
               </div>
               <div class="text-sm text-[var(--foreground)] break-words">${escapeHtml(w.ja)}</div>
@@ -2363,11 +2720,17 @@
 
         row.querySelector(".toggle-weak").addEventListener("click", () => {
           st.weak = !st.weak;
-          saveStats();
+          scheduleCloudSave();
           updateAllStatsUI();
           renderWordList();
         });
         row.querySelector(".speak-word").addEventListener("click", () => speakText(w.en));
+        row.querySelector(".move-range").addEventListener("change", (e) => {
+          w.rangeId = e.target.value;
+          scheduleCloudSave();
+          updateAllStatsUI();
+          renderWordList();
+        });
 
         const reqDel = row.querySelector(".req-del");
         if (reqDel) {
@@ -2381,7 +2744,7 @@
           confirmDel.addEventListener("click", () => {
             words = words.filter(item => normalizeKey(item.en) !== key);
             wordListState.pendingDeleteKey = null;
-            saveWords();
+            scheduleCloudSave();
             updateAllStatsUI();
             renderWordList();
           });
@@ -2436,7 +2799,7 @@
         no: parsePositiveInt($("newNo").value),
         en,
         ja,
-        stage: Number($("newStage").value) || 1,
+        rangeId: $("newRangeSelect").value || "",
         pos: $("newPos").value || "その他",
         phrase: $("newPhrase").value.trim(),
         phraseJa: $("newPhraseJa").value.trim()
@@ -2451,7 +2814,7 @@
         words.unshift(entry);
         $("addMsg").textContent = `✓ 「${en}」を追加しました（合計 ${words.length}語）`;
       }
-      saveWords();
+      scheduleCloudSave();
       updateAllStatsUI();
       e.target.reset();
       setTimeout(() => { $("addMsg").textContent = ""; }, 3500);
@@ -2468,7 +2831,7 @@
     });
     $("resetConfirmYesBtn").addEventListener("click", () => {
       words = [];
-      saveWords();
+      scheduleCloudSave();
       updateAllStatsUI();
       $("resetConfirmGroup").classList.add("hidden");
       $("resetDataBtn").classList.remove("hidden");
@@ -2688,7 +3051,7 @@
     });
 
     $("ocrCommitBtn").addEventListener("click", () => {
-      const stage = Number($("ocrStageSelect").value) || 1;
+      const rangeId = $("ocrRangeSelect").value || "";
       const chosen = ocrCandidates.filter(c => c.selected && c.en.trim() && c.ja.trim());
       if (chosen.length === 0) {
         setOcrStatus("追加する単語にチェックを入れてください。", "error");
@@ -2701,14 +3064,14 @@
           no: parsePositiveInt(c.no),
           en: c.en.trim(),
           ja: c.ja.trim(),
-          stage,
+          rangeId,
           pos: c.pos.trim() || "その他",
           phrase: c.phrase.trim(),
           phraseJa: c.phraseJa.trim()
         });
       });
       words = Array.from(map.values());
-      saveWords();
+      scheduleCloudSave();
       updateAllStatsUI();
       setOcrStatus(`✓ ${chosen.length}語を単語帳に追加しました（現在の合計: ${words.length}語）。`, "success");
       $("ocrResultBox").classList.add("hidden");
@@ -2717,9 +3080,51 @@
       renderOcrThumbs();
     });
 
-    // Initialize App
-    loadData();
-    updateAllStatsUI();
+    // ==================== INITIALIZE APP & AUTH ====================
+    async function initApp() {
+      syncAllUIs();
+
+      if (!isFirebaseConfigured || !auth) {
+        return;
+      }
+
+      // Sign in automatically when running in an environment with a custom auth token
+      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+        try {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } catch (err) {
+          console.error("Custom token auth failed:", err);
+        }
+      } else if (typeof __firebase_config !== "undefined") {
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          console.error("Anonymous auth failed:", err);
+        }
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          const isGoogle = !user.isAnonymous;
+          $("authBtnText").textContent = isGoogle ? "ログアウト" : "Googleでログイン";
+          $("authBtn").title = user.email || "クラウド接続中";
+          $("guestSyncBanner").classList.toggle("hidden", isGoogle);
+          subscribeUserCloudData(user.uid);
+        } else {
+          if (unsubscribeCloud) {
+            unsubscribeCloud();
+            unsubscribeCloud = null;
+          }
+          $("authBtnText").textContent = "Googleでログイン";
+          $("authBtn").title = "";
+          $("guestSyncBanner").classList.remove("hidden");
+          setSyncBadge("");
+        }
+      });
+    }
+
+    initApp();
   </script>
 </body>
 </html>
