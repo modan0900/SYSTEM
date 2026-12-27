@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="ミニフレーズ対応の英単語ランダム出題Webアプリ。4択クイズ、フラッシュカード、単語番号範囲指定、words.json外部読込、Gemini画像読み取りに対応。" />
+  <meta name="description" content="ミニフレーズ対応の英単語ランダム出題Webアプリ。4択クイズ、フラッシュカード、単語番号範囲指定、AI画像読み取りに対応。" />
   <title>英単語ランダムトレーナー</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -438,7 +438,7 @@
           <div class="min-w-0">
             <h1 class="text-base sm:text-lg font-bold tracking-tight truncate leading-tight">英単語ランダムトレーナー</h1>
             <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] tabular-nums mt-0.5">
-              <span id="headerTotalBadge">読込中...</span>
+              <span id="headerTotalBadge">収録 0語</span>
               <span aria-hidden="true">·</span>
               <button type="button" id="headerWeakShortcut" class="inline-flex items-center gap-1 hover:text-[var(--foreground)] transition-colors cursor-pointer" title="苦手単語を確認">
                 <span style="color: var(--warning)">★</span>
@@ -682,7 +682,6 @@
               <span id="qNoBadge" class="hidden px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] font-mono font-semibold tabular-nums text-[var(--foreground)]">No.1</span>
               <span id="qStageBadge" class="px-2.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Stage 1</span>
               <span id="qPosBadge" class="px-2 py-0.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)]">動詞</span>
-              <span id="qSourceBadge" class="hidden px-2 py-0.5 rounded-md text-xs"></span>
             </div>
             <div class="flex items-center gap-1.5">
               <button type="button" id="speakBtn" title="発音を聞く (Sキー)"
@@ -1009,13 +1008,13 @@
             <label class="ocr-mode-card select-card flex items-start gap-2.5 p-3.5 cursor-pointer">
               <input type="radio" name="ocrMode" value="personal" class="accent-[var(--primary)] mt-0.5" />
               <div class="space-y-1">
-                <div class="font-semibold text-[var(--foreground)]">個人学習用メモ（配信不可）</div>
-                <div class="text-[var(--muted-foreground)] leading-relaxed">
-                  自分の復習用として抽出します。「個人用」バッジが付き、外部配信・共有時の除外対象になります。
-                </div>
-              </div>
-            </label>
-          </div>
+      <!-- SUB-PANEL 1: AI IMAGE OCR (via Cloudflare Pages Functions) -->
+      <div id="subpanel-ocr" class="surface-card p-5 sm:p-6 space-y-5 animate-in">
+        <div class="space-y-1">
+          <h2 class="text-base font-semibold">英単語帳の画像から読み取り</h2>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            スマホで撮影した英単語帳のページ画像から、単語番号・英単語・意味・品詞・ミニフレーズを読み取って単語帳へ追加します。
+          </p>
         </div>
 
         <!-- Drag & Drop / Camera Upload Zone -->
@@ -1052,7 +1051,7 @@
             <button type="button" id="runOcrBtn" disabled
               class="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 disabled:opacity-40 inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed">
               <span id="runOcrSpinner" class="spinner hidden"></span>
-              <span id="runOcrBtnText">画像から単語を抽出する</span>
+              <span id="runOcrBtnText">画像から単語を読み取る</span>
             </button>
           </div>
 
@@ -1062,7 +1061,7 @@
         <!-- Extracted Preview Editor -->
         <div id="ocrResultBox" class="hidden space-y-3 pt-4 border-t border-[var(--border)]">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-sm font-semibold">抽出結果の確認・編集</div>
+            <div class="text-sm font-semibold">読み取り結果の確認・編集</div>
             <div class="flex items-center gap-2 text-xs">
               <button type="button" id="ocrSelectAllBtn" class="text-[var(--link)] hover:underline cursor-pointer">全選択</button>
               <span class="text-[var(--muted-foreground)]">/</span>
@@ -1145,52 +1144,24 @@
           </form>
         </div>
 
-        <!-- External words.json Data Management Card -->
-        <div class="surface-card p-5 space-y-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div class="space-y-0.5">
-              <div class="text-sm font-semibold">外部データ連携（words.json）</div>
-              <div id="dataSourceStatus" class="text-xs text-[var(--muted-foreground)]">読み込み中...</div>
-            </div>
-            <span id="dataSourceBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] tabular-nums">
-              準備中
-            </span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 pt-1">
-            <button type="button" id="reloadJsonBtn"
-              class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">
-              words.json を再読込
-            </button>
-            <label class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer inline-flex items-center gap-1.5">
-              <span>JSONファイル読込</span>
-              <input id="localJsonInput" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-            <button type="button" id="exportJsonBtn"
-              class="px-3.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--primary)] cursor-pointer">
-              共有用 words.json 出力
-            </button>
-          </div>
-          <div id="jsonActionMsg" class="hidden text-xs"></div>
-        </div>
-
         <!-- Safe Reset Card (no browser confirm dependency) -->
         <div class="surface-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-0.5">
-            <div class="text-sm font-semibold">追加・削除のリセット</div>
-            <div class="text-xs text-[var(--muted-foreground)]">手動・AIで追加した単語や削除履歴をリセットし、読み込み元のデータ状態に戻します。</div>
+            <div class="text-sm font-semibold">登録単語をすべて削除</div>
+            <div class="text-xs text-[var(--muted-foreground)]">このブラウザに保存されている単語データをすべて消去します。</div>
             <div id="resetMsg" class="text-xs text-[var(--muted-foreground)]"></div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="resetDataBtn"
               class="px-4 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-semibold hover:border-[var(--error)] cursor-pointer"
               style="color: var(--error);">
-              初期状態に戻す
+              すべて削除
             </button>
             <div id="resetConfirmGroup" class="hidden flex items-center gap-2">
               <button type="button" id="resetConfirmYesBtn"
                 class="px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer"
                 style="background-color: var(--error); color: var(--background);">
-                本当に戻す
+                本当に削除する
               </button>
               <button type="button" id="resetConfirmNoBtn"
                 class="px-3 py-2 rounded-lg border border-[var(--border)] text-xs text-[var(--muted-foreground)] cursor-pointer">
@@ -1204,99 +1175,6 @@
   </div>
 
   <script>
-    // Built-in fallback sample dataset (used automatically if external ./words.json cannot be fetched)
-    const DEFAULT_WORDS = [
-      // Stage 1 (Basic / Core)
-      { no: 1, en: "achieve", ja: "〜を達成する", stage: 1, pos: "動詞", phrase: "achieve our goal", phraseJa: "目標を達成する" },
-      { no: 2, en: "affect", ja: "〜に影響を与える", stage: 1, pos: "動詞", phrase: "affect the climate", phraseJa: "気候に影響を与える" },
-      { no: 3, en: "afford", ja: "〜する余裕がある", stage: 1, pos: "動詞", phrase: "can afford to buy it", phraseJa: "それを買う余裕がある" },
-      { no: 4, en: "approach", ja: "〜に近づく、取り組む", stage: 1, pos: "動詞", phrase: "approach the station", phraseJa: "駅に近づく" },
-      { no: 5, en: "avoid", ja: "〜を避ける", stage: 1, pos: "動詞", phrase: "avoid making mistakes", phraseJa: "間違いを避ける" },
-      { no: 6, en: "benefit", ja: "利益、〜の役に立つ", stage: 1, pos: "名詞", phrase: "for the benefit of all", phraseJa: "みんなの利益のために" },
-      { no: 7, en: "consider", ja: "〜をよく考える、みなす", stage: 1, pos: "動詞", phrase: "consider his advice", phraseJa: "彼の助言を検討する" },
-      { no: 8, en: "create", ja: "〜を創り出す", stage: 1, pos: "動詞", phrase: "create new opportunities", phraseJa: "新しい機会を創り出す" },
-      { no: 9, en: "debate", ja: "討論、〜について議論する", stage: 1, pos: "名詞", phrase: "a lively debate", phraseJa: "活発な討論" },
-      { no: 10, en: "describe", ja: "〜を描写する、説明する", stage: 1, pos: "動詞", phrase: "describe the scene", phraseJa: "その光景を描写する" },
-      { no: 11, en: "develop", ja: "〜を発展させる、開発する", stage: 1, pos: "動詞", phrase: "develop good habits", phraseJa: "良い習慣を身につける" },
-      { no: 12, en: "encourage", ja: "〜を励ます、促す", stage: 1, pos: "動詞", phrase: "encourage her to try", phraseJa: "彼女に挑戦するよう励ます" },
-      { no: 13, en: "environment", ja: "環境", stage: 1, pos: "名詞", phrase: "protect the environment", phraseJa: "環境を守る" },
-      { no: 14, en: "exist", ja: "存在する", stage: 1, pos: "動詞", phrase: "life exists on Earth", phraseJa: "地球上に生命は存在する" },
-      { no: 15, en: "familiar", ja: "よく知っている、馴染みのある", stage: 1, pos: "形容詞", phrase: "be familiar with it", phraseJa: "それをよく知っている" },
-      { no: 16, en: "improve", ja: "〜を改善する、向上させる", stage: 1, pos: "動詞", phrase: "improve your skills", phraseJa: "スキルを向上させる" },
-      { no: 17, en: "include", ja: "〜を含む", stage: 1, pos: "動詞", phrase: "tax is included", phraseJa: "税金が含まれている" },
-      { no: 18, en: "increase", ja: "増加する、〜を増やす", stage: 1, pos: "動詞", phrase: "increase in number", phraseJa: "数が増加する" },
-      { no: 19, en: "maintain", ja: "〜を維持する、主張する", stage: 1, pos: "動詞", phrase: "maintain good health", phraseJa: "健康を維持する" },
-      { no: 20, en: "prevent", ja: "〜を妨げる、防ぐ", stage: 1, pos: "動詞", phrase: "prevent accidents", phraseJa: "事故を防ぐ" },
-
-      // Stage 2 (Standard)
-      { no: 21, en: "acquire", ja: "〜を習得する、獲得する", stage: 2, pos: "動詞", phrase: "acquire a new language", phraseJa: "新しい言語を習得する" },
-      { no: 22, en: "adapt", ja: "〜に適応する", stage: 2, pos: "動詞", phrase: "adapt to sudden changes", phraseJa: "急激な変化に適応する" },
-      { no: 23, en: "adopt", ja: "〜を採用する、養子にする", stage: 2, pos: "動詞", phrase: "adopt a new method", phraseJa: "新しい方法を採用する" },
-      { no: 24, en: "analyze", ja: "〜を分析する", stage: 2, pos: "動詞", phrase: "analyze the survey data", phraseJa: "調査データを分析する" },
-      { no: 25, en: "appropriate", ja: "適切な", stage: 2, pos: "形容詞", phrase: "an appropriate response", phraseJa: "適切な反応" },
-      { no: 26, en: "assume", ja: "〜と思い込む、引き受ける", stage: 2, pos: "動詞", phrase: "assume responsibility", phraseJa: "責任を引き受ける" },
-      { no: 27, en: "concept", ja: "概念", stage: 2, pos: "名詞", phrase: "a basic concept", phraseJa: "基本的な概念" },
-      { no: 28, en: "consequence", ja: "結果、重大さ", stage: 2, pos: "名詞", phrase: "suffer the consequences", phraseJa: "結果の報いを受ける" },
-      { no: 29, en: "contribute", ja: "貢献する、寄付する", stage: 2, pos: "動詞", phrase: "contribute to society", phraseJa: "社会に貢献する" },
-      { no: 30, en: "convince", ja: "〜を納得させる、確信させる", stage: 2, pos: "動詞", phrase: "convince him of the truth", phraseJa: "彼に真実を納得させる" },
-      { no: 31, en: "define", ja: "〜を定義する", stage: 2, pos: "動詞", phrase: "define the term clearly", phraseJa: "その用語を明確に定義する" },
-      { no: 32, en: "distinguish", ja: "〜を区別する", stage: 2, pos: "動詞", phrase: "distinguish A from B", phraseJa: "AとBを区別する" },
-      { no: 33, en: "efficient", ja: "効率的な", stage: 2, pos: "形容詞", phrase: "an efficient system", phraseJa: "効率的な仕組み" },
-      { no: 34, en: "essential", ja: "不可欠な、本質的な", stage: 2, pos: "形容詞", phrase: "essential to our lives", phraseJa: "私たちの生活に不可欠な" },
-      { no: 35, en: "establish", ja: "〜を設立する、確立する", stage: 2, pos: "動詞", phrase: "establish a rule", phraseJa: "規則を確立する" },
-      { no: 36, en: "evaluate", ja: "〜を評価する", stage: 2, pos: "動詞", phrase: "evaluate the result", phraseJa: "結果を評価する" },
-      { no: 37, en: "evidence", ja: "証拠", stage: 2, pos: "名詞", phrase: "scientific evidence", phraseJa: "科学的な証拠" },
-      { no: 38, en: "generate", ja: "〜を生み出す、発生させる", stage: 2, pos: "動詞", phrase: "generate electricity", phraseJa: "電気を起こす" },
-      { no: 39, en: "indicate", ja: "〜を指し示す", stage: 2, pos: "動詞", phrase: "the graph indicates that...", phraseJa: "グラフは〜を示している" },
-      { no: 40, en: "significant", ja: "重要な、かなりの", stage: 2, pos: "形容詞", phrase: "a significant difference", phraseJa: "大きな違い" },
-
-      // Stage 3 (Advanced)
-      { no: 41, en: "abundant", ja: "豊富な", stage: 3, pos: "形容詞", phrase: "abundant natural resources", phraseJa: "豊富な天然資源" },
-      { no: 42, en: "acknowledge", ja: "〜を認める、感謝する", stage: 3, pos: "動詞", phrase: "acknowledge the mistake", phraseJa: "間違いを認める" },
-      { no: 43, en: "advocate", ja: "〜を擁護する、提唱する", stage: 3, pos: "動詞", phrase: "advocate human rights", phraseJa: "人権を擁護する" },
-      { no: 44, en: "ambiguous", ja: "曖昧な", stage: 3, pos: "形容詞", phrase: "an ambiguous statement", phraseJa: "曖昧な発言" },
-      { no: 45, en: "attribute", ja: "〜のせいにする、特性", stage: 3, pos: "動詞", phrase: "attribute success to effort", phraseJa: "成功を努力のおかげと考える" },
-      { no: 46, en: "comprehensive", ja: "包括的な、総合的な", stage: 3, pos: "形容詞", phrase: "a comprehensive study", phraseJa: "包括的な研究" },
-      { no: 47, en: "contradict", ja: "〜と矛盾する", stage: 3, pos: "動詞", phrase: "contradict the facts", phraseJa: "事実と矛盾する" },
-      { no: 48, en: "deteriorate", ja: "悪化する", stage: 3, pos: "動詞", phrase: "weather conditions deteriorate", phraseJa: "天候が悪化する" },
-      { no: 49, en: "diminish", ja: "減少する、〜を弱める", stage: 3, pos: "動詞", phrase: "diminish the risk", phraseJa: "リスクを減らす" },
-      { no: 50, en: "elaborate", ja: "精巧な、詳しく述べる", stage: 3, pos: "形容詞", phrase: "elaborate on the plan", phraseJa: "計画について詳しく述べる" },
-      { no: 51, en: "enhance", ja: "〜を高める、強化する", stage: 3, pos: "動詞", phrase: "enhance memory", phraseJa: "記憶力を高める" },
-      { no: 52, en: "inevitable", ja: "避けられない、必然的な", stage: 3, pos: "形容詞", phrase: "an inevitable outcome", phraseJa: "避けられない結果" },
-      { no: 53, en: "manipulate", ja: "〜を巧みに操る", stage: 3, pos: "動詞", phrase: "manipulate public opinion", phraseJa: "世論を操作する" },
-      { no: 54, en: "obstacle", ja: "障害物、妨げ", stage: 3, pos: "名詞", phrase: "overcome an obstacle", phraseJa: "障害を乗り越える" },
-      { no: 55, en: "phenomenon", ja: "現象", stage: 3, pos: "名詞", phrase: "a natural phenomenon", phraseJa: "自然現象" },
-      { no: 56, en: "predominant", ja: "優勢な、目立った", stage: 3, pos: "形容詞", phrase: "the predominant view", phraseJa: "支配的な見解" },
-      { no: 57, en: "reluctant", ja: "気が進まない", stage: 3, pos: "形容詞", phrase: "be reluctant to speak", phraseJa: "話すことに気が進まない" },
-      { no: 58, en: "sophisticated", ja: "洗練された、高度な", stage: 3, pos: "形容詞", phrase: "sophisticated technology", phraseJa: "高度な技術" },
-      { no: 59, en: "substantial", ja: "かなりの、実質的な", stage: 3, pos: "形容詞", phrase: "a substantial amount", phraseJa: "かなりの量" },
-      { no: 60, en: "vulnerable", ja: "傷つきやすい、脆弱な", stage: 3, pos: "形容詞", phrase: "vulnerable to criticism", phraseJa: "批判に対して弱い" },
-
-      // Stage 4 (Advanced / Difficult)
-      { no: 61, en: "compromise", ja: "妥協する、〜を損なう", stage: 4, pos: "動詞", phrase: "reach a compromise", phraseJa: "妥協に達する" },
-      { no: 62, en: "preserve", ja: "〜を保存する、保護する", stage: 4, pos: "動詞", phrase: "preserve old traditions", phraseJa: "古い伝統を保存する" },
-      { no: 63, en: "resolve", ja: "〜を解決する、決心する", stage: 4, pos: "動詞", phrase: "resolve the conflict", phraseJa: "対立を解決する" },
-      { no: 64, en: "reflect", ja: "〜を反映する、熟考する", stage: 4, pos: "動詞", phrase: "reflect on the past", phraseJa: "過去を振り返って熟考する" },
-      { no: 65, en: "appreciate", ja: "〜の真価を認める、感謝する", stage: 4, pos: "動詞", phrase: "appreciate fine art", phraseJa: "優れた芸術を鑑賞・評価する" },
-      { no: 66, en: "conduct", ja: "〜を実施する、振る舞い", stage: 4, pos: "動詞", phrase: "conduct an experiment", phraseJa: "実験を実施する" },
-      { no: 67, en: "secure", ja: "〜を確保する、安全な", stage: 4, pos: "動詞", phrase: "secure enough funding", phraseJa: "十分な資金を確保する" },
-      { no: 68, en: "range", ja: "範囲、〜にわたる", stage: 4, pos: "名詞", phrase: "a wide range of topics", phraseJa: "幅広い話題" },
-
-      // Stage 5 (Polysemous / 多義語)
-      { no: 69, en: "address", ja: "〜に対処する、演説する、住所", stage: 5, pos: "動詞", phrase: "address the urgent issue", phraseJa: "緊急の課題に対処する" },
-      { no: 70, en: "credit", ja: "功績、信用、単位", stage: 5, pos: "名詞", phrase: "take credit for the idea", phraseJa: "そのアイデアを自分の功績とする" },
-      { no: 71, en: "fine", ja: "罰金、繊細な、素晴らしい", stage: 5, pos: "名詞", phrase: "pay a heavy fine", phraseJa: "多額の罰金を払う" },
-      { no: 72, en: "issue", ja: "問題、発行する、号", stage: 5, pos: "名詞", phrase: "issue a warning", phraseJa: "警告を発する" },
-      { no: 73, en: "object", ja: "反対する、物体、目的", stage: 5, pos: "動詞", phrase: "object to the proposal", phraseJa: "その提案に反対する" },
-      { no: 74, en: "observe", ja: "〜を観察する、守る、述べる", stage: 5, pos: "動詞", phrase: "observe the traffic rules", phraseJa: "交通規則を守る" },
-      { no: 75, en: "present", ja: "提示する、出席した、現在の", stage: 5, pos: "動詞", phrase: "present the findings", phraseJa: "調査結果を提示する" },
-      { no: 76, en: "stand", ja: "〜に耐える、立場、屋台", stage: 5, pos: "動詞", phrase: "cannot stand the noise", phraseJa: "その騒音に耐えられない" },
-      { no: 77, en: "strike", ja: "〜の心を打つ、ストライキ、打つ", stage: 5, pos: "動詞", phrase: "strike a balance", phraseJa: "バランスを取る" },
-      { no: 78, en: "subject", ja: "〜の対象となる、主題、科目", stage: 5, pos: "形容詞", phrase: "be subject to change", phraseJa: "変更されることがある" },
-      { no: 79, en: "term", ja: "期間、用語、条件", stage: 5, pos: "名詞", phrase: "come to terms with it", phraseJa: "それを受け入れる" },
-      { no: 80, en: "treat", ja: "〜を扱う、治療する、ごちそう", stage: 5, pos: "動詞", phrase: "treat patients kindly", phraseJa: "患者を親切に扱う" }
-    ];
-
     const STAGE_META = [
       { id: "all", title: "すべての範囲", sub: "全ステージ横断" },
       { id: "1", title: "Stage 1", sub: "基礎・頻出コア" },
@@ -1307,17 +1185,12 @@
       { id: "weak", title: "★ 苦手のみ", sub: "要復習リスト" }
     ];
 
-    const WORDS_JSON_URL = "./words.json";
-    const STORAGE_KEY_WORDS = "sisutan_trainer_words_v1";
-    const STORAGE_KEY_USER_WORDS = "sisutan_trainer_user_words_v2";
-    const STORAGE_KEY_DELETED = "sisutan_trainer_deleted_v2";
+    // Cloudflare Pages Functions endpoint for image OCR
+    const OCR_API_ENDPOINT = "/api/ocr";
+    const STORAGE_KEY_WORDS = "sisutan_trainer_words_v3";
     const STORAGE_KEY_STATS = "sisutan_trainer_stats_v1";
 
-    // Application State
-    // Keep external bankWords in memory only (not in localStorage) so 10,000+ words work smoothly within 5MB storage limits
-    let bankWords = [];
-    let userWords = [];
-    let deletedKeys = new Set();
+    // Application State (starts empty with 0 words; user adds words via OCR or manual entry)
     let words = [];
     let stats = {};
     let dataSourceInfo = { type: "loading", label: "words.json を読み込み中...", count: 0 };
@@ -1447,25 +1320,16 @@
         stage,
         pos: String(raw.pos || "その他").trim() || "その他",
         phrase: String(raw.phrase || "").trim(),
-        phraseJa: String(raw.phraseJa || "").trim(),
-        source: raw.source ? String(raw.source) : undefined
+        phraseJa: String(raw.phraseJa || "").trim()
       };
     }
 
-    // ==================== STORAGE & EXTERNAL JSON LOADING ====================
-    function saveUserWords() {
+    // ==================== LOCAL STORAGE ====================
+    function saveWords() {
       try {
-        localStorage.setItem(STORAGE_KEY_USER_WORDS, JSON.stringify(userWords));
+        localStorage.setItem(STORAGE_KEY_WORDS, JSON.stringify(words));
       } catch (err) {
-        console.error("Failed to save user words:", err);
-      }
-    }
-
-    function saveDeletedKeys() {
-      try {
-        localStorage.setItem(STORAGE_KEY_DELETED, JSON.stringify(Array.from(deletedKeys)));
-      } catch (err) {
-        console.error("Failed to save deleted keys:", err);
+        console.error("Failed to save words:", err);
       }
     }
 
@@ -1477,32 +1341,14 @@
       }
     }
 
-    function loadUserStorage() {
+    function loadData() {
       try {
-        const savedUser = JSON.parse(localStorage.getItem(STORAGE_KEY_USER_WORDS));
-        if (Array.isArray(savedUser)) {
-          userWords = savedUser.map(sanitizeWordRecord).filter(Boolean);
-        } else {
-          // One-time migration: preserve custom/AI words from legacy v1 storage
-          const legacyWords = JSON.parse(localStorage.getItem(STORAGE_KEY_WORDS));
-          if (Array.isArray(legacyWords)) {
-            const defaultKeys = new Set(DEFAULT_WORDS.map(w => normalizeKey(w.en)));
-            userWords = legacyWords
-              .filter(w => w && (w.source || !defaultKeys.has(normalizeKey(w.en))))
-              .map(sanitizeWordRecord)
-              .filter(Boolean);
-            if (userWords.length > 0) saveUserWords();
-          }
-        }
+        const savedWords = JSON.parse(localStorage.getItem(STORAGE_KEY_WORDS));
+        words = Array.isArray(savedWords)
+          ? savedWords.map(sanitizeWordRecord).filter(Boolean)
+          : [];
       } catch {
-        userWords = [];
-      }
-
-      try {
-        const savedDeleted = JSON.parse(localStorage.getItem(STORAGE_KEY_DELETED));
-        deletedKeys = new Set(Array.isArray(savedDeleted) ? savedDeleted.map(normalizeKey) : []);
-      } catch {
-        deletedKeys = new Set();
+        words = [];
       }
 
       try {
@@ -1510,80 +1356,6 @@
         stats = savedStats && typeof savedStats === "object" ? savedStats : {};
       } catch {
         stats = {};
-      }
-    }
-
-    function rebuildWords() {
-      const merged = new Map();
-      bankWords.forEach(w => {
-        const key = normalizeKey(w.en);
-        if (!deletedKeys.has(key)) {
-          merged.set(key, w);
-        }
-      });
-      userWords.forEach(w => {
-        const key = normalizeKey(w.en);
-        merged.set(key, w);
-      });
-      words = Array.from(merged.values());
-      updateAllStatsUI();
-      updateDataSourceUI();
-    }
-
-    function updateDataSourceUI() {
-      const statusEl = $("dataSourceStatus");
-      const badgeEl = $("dataSourceBadge");
-      if (!statusEl || !badgeEl) return;
-      statusEl.textContent = `${dataSourceInfo.label}（ベース ${bankWords.length}語 ／ 追加・編集 ${userWords.length}語）`;
-      if (dataSourceInfo.type === "fetch") {
-        badgeEl.textContent = "words.json 連携中";
-        badgeEl.style.backgroundColor = "color-mix(in srgb, var(--success) 15%, var(--card))";
-        badgeEl.style.color = "var(--success)";
-      } else if (dataSourceInfo.type === "local") {
-        badgeEl.textContent = "ローカルJSON";
-        badgeEl.style.backgroundColor = "color-mix(in srgb, var(--primary) 15%, var(--card))";
-        badgeEl.style.color = "var(--primary)";
-      } else {
-        badgeEl.textContent = "内蔵フォールバック";
-        badgeEl.style.backgroundColor = "color-mix(in srgb, var(--warning) 15%, var(--card))";
-        badgeEl.style.color = "var(--warning)";
-      }
-    }
-
-    async function loadBankFromUrl(url = WORDS_JSON_URL) {
-      $("headerTotalBadge").textContent = "読込中...";
-      try {
-        const res = await fetch(url, { cache: "no-cache" });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const json = await res.json();
-        const list = Array.isArray(json) ? json : (Array.isArray(json?.words) ? json.words : null);
-        if (!list || list.length === 0) {
-          throw new Error("有効な単語配列が見つかりません");
-        }
-        const parsed = list.map(sanitizeWordRecord).filter(Boolean);
-        if (parsed.length === 0) {
-          throw new Error("読み込める単語データがありません");
-        }
-        bankWords = parsed;
-        dataSourceInfo = {
-          type: "fetch",
-          label: `${url} を fetch() で読み込みました`,
-          count: parsed.length
-        };
-        rebuildWords();
-        return true;
-      } catch {
-        // Graceful fallback so standalone preview or direct file:// opening still works
-        bankWords = DEFAULT_WORDS.map(w => ({ ...w }));
-        dataSourceInfo = {
-          type: "fallback",
-          label: "words.json を取得できなかったため内蔵サンプルを使用中（HTTPサーバー上や同フォルダ配置で自動読込されます）",
-          count: bankWords.length
-        };
-        rebuildWords();
-        return false;
       }
     }
 
@@ -2050,24 +1822,6 @@
       return shuffle([correctWord, ...distractors]);
     }
 
-    function applySourceBadge(el, source) {
-      if (source === "personal") {
-        el.textContent = "個人用";
-        el.style.border = "1px solid var(--warning)";
-        el.style.color = "var(--warning)";
-        el.style.backgroundColor = "transparent";
-        el.classList.remove("hidden");
-      } else if (source === "original") {
-        el.textContent = "AI生成";
-        el.style.border = "none";
-        el.style.backgroundColor = "var(--secondary)";
-        el.style.color = "var(--secondary-foreground)";
-        el.classList.remove("hidden");
-      } else {
-        el.classList.add("hidden");
-      }
-    }
-
     function updateTimerUI(remainingMs, totalMs) {
       const ratio = totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
       const secs = Math.max(0, remainingMs / 1000).toFixed(1);
@@ -2195,7 +1949,6 @@
         if (wordNo !== null) $("qNoBadge").textContent = `No.${wordNo}`;
         $("qStageBadge").textContent = `Stage ${word.stage || 1}`;
         $("qPosBadge").textContent = word.pos || "単語";
-        applySourceBadge($("qSourceBadge"), word.source);
 
         // Reset fixed-height feedback slot to idle state
         const fb = $("feedbackArea");
@@ -2645,8 +2398,6 @@
                 <button type="button" class="speak-word px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] text-xs hover:border-[var(--primary)] cursor-pointer" title="発音を聞く">🔊</button>
                 <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium">Stage ${escapeHtml(w.stage || 1)}</span>
                 ${w.pos ? `<span class="text-xs text-[var(--muted-foreground)]">${escapeHtml(w.pos)}</span>` : ""}
-                ${w.source === "personal" ? `<span class="px-1.5 py-0.5 rounded text-xs border leading-none" style="border-color: var(--warning); color: var(--warning);">個人用</span>` : ""}
-                ${w.source === "original" ? `<span class="px-1.5 py-0.5 rounded text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] leading-none">AI生成</span>` : ""}
               </div>
               <div class="text-sm text-[var(--foreground)] break-words">${escapeHtml(w.ja)}</div>
               ${w.phrase ? `<div class="text-xs text-[var(--muted-foreground)] pt-0.5 break-words">${highlightWordInPhrase(w.phrase, w.en)}${w.phraseJa ? ` <span class="opacity-80">— ${escapeHtml(w.phraseJa)}</span>` : ""}</div>` : ""}
@@ -2687,14 +2438,10 @@
         const confirmDel = row.querySelector(".confirm-del");
         if (confirmDel) {
           confirmDel.addEventListener("click", () => {
-            userWords = userWords.filter(item => normalizeKey(item.en) !== key);
-            if (bankWords.some(item => normalizeKey(item.en) === key)) {
-              deletedKeys.add(key);
-            }
+            words = words.filter(item => normalizeKey(item.en) !== key);
             wordListState.pendingDeleteKey = null;
-            saveUserWords();
-            saveDeletedKeys();
-            rebuildWords();
+            saveWords();
+            updateAllStatsUI();
             renderWordList();
           });
         }
@@ -2751,103 +2498,22 @@
         stage: Number($("newStage").value) || 1,
         pos: $("newPos").value || "その他",
         phrase: $("newPhrase").value.trim(),
-        phraseJa: $("newPhraseJa").value.trim(),
-        source: "custom"
+        phraseJa: $("newPhraseJa").value.trim()
       };
 
       const key = normalizeKey(en);
-      const existingIdx = userWords.findIndex(w => normalizeKey(w.en) === key);
-      const alreadyExistsInAll = words.some(w => normalizeKey(w.en) === key);
-      deletedKeys.delete(key);
+      const existingIdx = words.findIndex(w => normalizeKey(w.en) === key);
       if (existingIdx >= 0) {
-        userWords[existingIdx] = entry;
+        words[existingIdx] = entry;
+        $("addMsg").textContent = `✓ 「${en}」を更新しました`;
       } else {
-        userWords.unshift(entry);
+        words.unshift(entry);
+        $("addMsg").textContent = `✓ 「${en}」を追加しました（合計 ${words.length}語）`;
       }
-      saveUserWords();
-      saveDeletedKeys();
-      rebuildWords();
-      $("addMsg").textContent = alreadyExistsInAll
-        ? `✓ 「${en}」を更新しました`
-        : `✓ 「${en}」を追加しました（合計 ${words.length}語）`;
+      saveWords();
+      updateAllStatsUI();
       e.target.reset();
       setTimeout(() => { $("addMsg").textContent = ""; }, 3500);
-    });
-
-    // External words.json controls (Reload, Local File Load, Shareable Export)
-    function showJsonActionMsg(msg, tone = "success") {
-      const el = $("jsonActionMsg");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      el.style.color = tone === "error" ? "var(--error)" : "var(--success)";
-      setTimeout(() => { el.classList.add("hidden"); }, 4500);
-    }
-
-    $("reloadJsonBtn").addEventListener("click", async () => {
-      const ok = await loadBankFromUrl(WORDS_JSON_URL);
-      if (ok) {
-        showJsonActionMsg(`✓ words.json を再読み込みしました（${bankWords.length}語）`);
-      } else {
-        showJsonActionMsg("words.json を取得できませんでした。index.html と同じフォルダに配置し、HTTPサーバー経由で開いてください。", "error");
-      }
-    });
-
-    $("localJsonInput").addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      e.target.value = "";
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const json = JSON.parse(text);
-        const list = Array.isArray(json) ? json : (Array.isArray(json?.words) ? json.words : null);
-        if (!list || list.length === 0) {
-          throw new Error("単語データの配列が見つかりません");
-        }
-        const parsed = list.map(sanitizeWordRecord).filter(Boolean);
-        if (parsed.length === 0) {
-          throw new Error("有効な単語レコードがありません");
-        }
-        bankWords = parsed;
-        dataSourceInfo = {
-          type: "local",
-          label: `${file.name} をローカルから読み込みました`,
-          count: parsed.length
-        };
-        rebuildWords();
-        showJsonActionMsg(`✓ ${file.name} から ${parsed.length}語を読み込みました`);
-      } catch (err) {
-        showJsonActionMsg(`JSONの読み込みに失敗しました: ${err.message || err}`, "error");
-      }
-    });
-
-    $("exportJsonBtn").addEventListener("click", () => {
-      // Exclude personal-only OCR entries automatically when exporting shareable words.json
-      const exportable = words
-        .filter(w => w.source !== "personal")
-        .map(w => ({
-          no: parsePositiveInt(w.no),
-          en: w.en,
-          ja: w.ja,
-          stage: Number(w.stage) || 1,
-          pos: w.pos || "その他",
-          phrase: w.phrase || "",
-          phraseJa: w.phraseJa || ""
-        }));
-      const excludedCount = words.length - exportable.length;
-      const blob = new Blob([JSON.stringify(exportable, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "words.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showJsonActionMsg(
-        excludedCount > 0
-          ? `✓ ${exportable.length}語を words.json として書き出しました（「個人用」${excludedCount}語は除外）`
-          : `✓ ${exportable.length}語を words.json として書き出しました`
-      );
     });
 
     // Safe 2-step Reset
@@ -2860,67 +2526,19 @@
       $("resetDataBtn").classList.remove("hidden");
     });
     $("resetConfirmYesBtn").addEventListener("click", () => {
-      userWords = [];
-      deletedKeys = new Set();
-      saveUserWords();
-      saveDeletedKeys();
-      rebuildWords();
+      words = [];
+      saveWords();
+      updateAllStatsUI();
       $("resetConfirmGroup").classList.add("hidden");
       $("resetDataBtn").classList.remove("hidden");
-      $("resetMsg").textContent = `追加・削除をリセットし、読み込み元データ（${words.length}語）に戻しました。`;
+      $("resetMsg").textContent = "登録されていた単語データをすべて削除しました。";
       $("resetMsg").style.color = "var(--success)";
       setTimeout(() => { $("resetMsg").textContent = ""; }, 3500);
     });
 
-    // ==================== GEMINI IMAGE OCR ====================
-    const OCR_SESSION_KEY = "sisutan_gemini_api_key_session";
+    // ==================== AI IMAGE OCR (Cloudflare Functions) ====================
     let ocrFiles = [];
     let ocrCandidates = [];
-
-    function syncApiKeyIndicator() {
-      const hasKey = Boolean($("geminiApiKey").value.trim());
-      $("apiKeyStateDot").style.backgroundColor = hasKey ? "var(--success)" : "var(--warning)";
-      $("apiKeyStateText").textContent = hasKey ? "APIキー設定済" : "APIキー未設定";
-    }
-
-    try {
-      const savedKey = sessionStorage.getItem(OCR_SESSION_KEY);
-      if (savedKey) {
-        $("geminiApiKey").value = savedKey;
-        $("apiConfigBox").classList.add("hidden");
-      }
-    } catch { /* ignore */ }
-    syncApiKeyIndicator();
-
-    $("toggleApiConfigBtn").addEventListener("click", () => {
-      $("apiConfigBox").classList.toggle("hidden");
-    });
-
-    $("toggleKeyVisBtn").addEventListener("click", () => {
-      const inp = $("geminiApiKey");
-      const isPw = inp.type === "password";
-      inp.type = isPw ? "text" : "password";
-      $("toggleKeyVisBtn").textContent = isPw ? "隠す" : "表示";
-    });
-
-    $("geminiApiKey").addEventListener("input", (e) => {
-      const val = e.target.value.trim();
-      try {
-        if (val) sessionStorage.setItem(OCR_SESSION_KEY, val);
-        else sessionStorage.removeItem(OCR_SESSION_KEY);
-      } catch { /* ignore */ }
-      syncApiKeyIndicator();
-    });
-
-    // Mode visual highlight
-    document.querySelectorAll('input[name="ocrMode"]').forEach(radio => {
-      radio.addEventListener("change", () => {
-        document.querySelectorAll(".ocr-mode-card").forEach(card => {
-          const checked = card.querySelector('input[name="ocrMode"]')?.checked;
-          card.classList.toggle("is-active", Boolean(checked));
-        });
-      });
-    });
 
     function setOcrStatus(msg, tone = "normal") {
       const el = $("ocrStatus");
@@ -2972,7 +2590,7 @@
       });
       thumbs.classList.remove("hidden");
       $("runOcrBtn").disabled = false;
-      setOcrStatus(`${ocrFiles.length}枚の画像を選択中。「画像から単語を抽出する」を押してください。`);
+      setOcrStatus(`${ocrFiles.length}枚の画像を選択中。「画像から単語を読み取る」を押してください。`);
     }
 
     function addOcrFiles(fileList) {
@@ -3001,7 +2619,7 @@
       addOcrFiles(e.dataTransfer?.files);
     });
 
-    function fileToBase64Parts(file) {
+    function fileToImagePayload(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -3009,10 +2627,8 @@
           const commaIdx = res.indexOf(",");
           if (commaIdx < 0) return reject(new Error("画像の読み込みに失敗しました"));
           resolve({
-            inlineData: {
-              mimeType: file.type || "image/jpeg",
-              data: res.slice(commaIdx + 1)
-            }
+            mimeType: file.type || "image/jpeg",
+            data: res.slice(commaIdx + 1)
           });
         };
         reader.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
@@ -3074,16 +2690,6 @@
     });
 
     $("runOcrBtn").addEventListener("click", async () => {
-      const apiKey = $("geminiApiKey").value.trim();
-      const model = "gemini-helium";
-      const mode = document.querySelector('input[name="ocrMode"]:checked')?.value || "original";
-
-      if (!apiKey) {
-        $("apiConfigBox").classList.remove("hidden");
-        setOcrStatus("Gemini APIキーを入力してください（このブラウザのセッション内のみ保持されます）。", "error");
-        $("geminiApiKey").focus();
-        return;
-      }
       if (ocrFiles.length === 0) {
         setOcrStatus("画像を選択してください。", "error");
         return;
@@ -3091,49 +2697,24 @@
 
       $("runOcrBtn").disabled = true;
       $("runOcrSpinner").classList.remove("hidden");
-      $("runOcrBtnText").textContent = "Geminiで解析中...";
+      $("runOcrBtnText").textContent = "読み取り中...";
       setOcrStatus("画像を解析しています（数秒〜十数秒かかります）...");
 
       try {
-        const imageParts = await Promise.all(ocrFiles.map(fileToBase64Parts));
-        const prompt = mode === "original"
-          ? [
-              "あなたは英語教育データの作成アシスタントです。",
-              "添付画像から見出し語となっている『英単語（英語の単語のみ）』と、横に記載されている『単語番号（数字があれば）』をすべて読み取ってください。",
-              "【著作権配慮ルール】画像に書かれている日本語訳・ミニフレーズ・例文・解説は絶対に転載・流用せず、無視してください。",
-              "抽出した各英単語について、一般的な辞書的意味・品詞と、完全に新規でオリジナルの短い英語フレーズ（2〜5語程度）およびその日本語訳を作成し、JSON配列のみを返してください。",
-              'フォーマット: [{"no":123,"en":"word","ja":"一般的な意味","pos":"動詞|名詞|形容詞|副詞|その他","phrase":"short original phrase","phraseJa":"その和訳"}]（番号がない場合はnoをnull）'
-            ].join("\n")
-          : [
-              "添付画像から英単語学習リストを個人復習用に抽出してください。",
-              "見出し語の単語番号（あれば）、英単語、意味、品詞、フレーズ（あれば）、フレーズ訳（あれば）を読み取り、JSON配列のみを返してください。",
-              'フォーマット: [{"no":123,"en":"word","ja":"意味","pos":"動詞|名詞|形容詞|副詞|その他","phrase":"phrase if any","phraseJa":"和訳があれば"}]（番号がない場合はnoをnull）'
-            ].join("\n");
-
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(endpoint, {
+        const images = await Promise.all(ocrFiles.map(fileToImagePayload));
+        const res = await fetch(OCR_API_ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, ...imageParts] }],
-            generationConfig: {
-              thinkingConfig: { thinkingLevel: "MEDIUM" },
-              responseMimeType: "application/json"
-            }
-          })
+          body: JSON.stringify({ images })
         });
 
+        const payload = await res.json().catch(() => null);
         if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`APIエラー (${res.status}): ${errText.slice(0, 180)}`);
+          const msg = payload?.error || `サーバーエラー (${res.status})`;
+          throw new Error(msg);
         }
 
-        const data = await res.json();
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        const textPart = parts.find(p => !p.thought && typeof p.text === "string") || parts.find(p => typeof p.text === "string");
-        const rawText = textPart?.text || "";
-        const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-        const list = JSON.parse(cleaned);
+        const list = Array.isArray(payload) ? payload : payload?.words;
         if (!Array.isArray(list) || list.length === 0) {
           throw new Error("単語を検出できませんでした。文字が鮮明に写っている画像でお試しください。");
         }
@@ -3147,23 +2728,21 @@
             ja: String(x.ja).trim(),
             pos: String(x.pos || "その他").trim(),
             phrase: String(x.phrase || "").trim(),
-            phraseJa: String(x.phraseJa || "").trim(),
-            source: mode === "original" ? "original" : "personal"
+            phraseJa: String(x.phraseJa || "").trim()
           }));
 
+        if (ocrCandidates.length === 0) {
+          throw new Error("有効な単語データが見つかりませんでした。");
+        }
+
         renderOcrPreview();
-        setOcrStatus(
-          mode === "original"
-            ? `✓ ${ocrCandidates.length}語を抽出し、オリジナルの意味・ミニフレーズを生成しました。内容を確認して追加してください。`
-            : `✓ ${ocrCandidates.length}語を個人学習用メモとして抽出しました（外部配信・共有時は除外対象になります）。`,
-          "success"
-        );
+        setOcrStatus(`✓ ${ocrCandidates.length}語を読み取りました。内容を確認して単語帳に追加してください。`, "success");
       } catch (err) {
         setOcrStatus(`読み取りに失敗しました: ${err.message || err}`, "error");
       } finally {
         $("runOcrBtn").disabled = ocrFiles.length === 0;
         $("runOcrSpinner").classList.add("hidden");
-        $("runOcrBtnText").textContent = "画像から単語を抽出する";
+        $("runOcrBtnText").textContent = "画像から単語を読み取る";
       }
     });
 
@@ -3174,10 +2753,9 @@
         setOcrStatus("追加する単語にチェックを入れてください。", "error");
         return;
       }
-      const map = new Map(userWords.map(w => [normalizeKey(w.en), w]));
+      const map = new Map(words.map(w => [normalizeKey(w.en), w]));
       chosen.forEach(c => {
         const key = normalizeKey(c.en);
-        deletedKeys.delete(key);
         map.set(key, {
           no: parsePositiveInt(c.no),
           en: c.en.trim(),
@@ -3185,14 +2763,12 @@
           stage,
           pos: c.pos.trim() || "その他",
           phrase: c.phrase.trim(),
-          phraseJa: c.phraseJa.trim(),
-          source: c.source
+          phraseJa: c.phraseJa.trim()
         });
       });
-      userWords = Array.from(map.values());
-      saveUserWords();
-      saveDeletedKeys();
-      rebuildWords();
+      words = Array.from(map.values());
+      saveWords();
+      updateAllStatsUI();
       setOcrStatus(`✓ ${chosen.length}語を単語帳に追加しました（現在の合計: ${words.length}語）。`, "success");
       $("ocrResultBox").classList.add("hidden");
       ocrCandidates = [];
@@ -3200,13 +2776,9 @@
       renderOcrThumbs();
     });
 
-    // Initialize App (load user overrides first, then fetch external words.json)
-    async function initApp() {
-      loadUserStorage();
-      await loadBankFromUrl(WORDS_JSON_URL);
-    }
-
-    initApp();
+    // Initialize App
+    loadData();
+    updateAllStatsUI();
   </script>
 </body>
 </html>
