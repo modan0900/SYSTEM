@@ -950,64 +950,6 @@
         </button>
       </div>
 
-      <!-- SUB-PANEL 1: GEMINI IMAGE OCR -->
-      <div id="subpanel-ocr" class="surface-card p-5 sm:p-6 space-y-5 animate-in">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div class="space-y-1">
-            <h2 class="text-base font-semibold">画像から英単語を読み取り（Gemini AI）</h2>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              スマホで撮影した単語リストやプリント画像から見出し語と単語番号を抽出し、単語帳へ取り込みます。
-            </p>
-          </div>
-          <button type="button" id="toggleApiConfigBtn"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:border-[var(--primary)] cursor-pointer">
-            <span id="apiKeyStateDot" class="w-2 h-2 rounded-full" style="background-color: var(--warning);"></span>
-            <span id="apiKeyStateText">APIキー設定</span>
-          </button>
-        </div>
-
-        <!-- API Key & Model Config Panel -->
-        <div id="apiConfigBox" class="p-4 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1">
-              <label for="geminiApiKey" class="block text-xs font-medium text-[var(--muted-foreground)]">
-                Gemini APIキー（このタブのセッション内のみ保持）
-              </label>
-              <div class="relative flex items-center">
-                <input id="geminiApiKey" type="password" placeholder="AIza..." autocomplete="off"
-                  class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] pl-3 pr-14 py-2 text-sm font-mono focus:outline-none focus:border-[var(--primary)]" />
-                <button type="button" id="toggleKeyVisBtn"
-                  class="absolute right-2 px-2 py-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
-                  表示
-                </button>
-              </div>
-            </div>
-            <div class="space-y-1">
-              <div class="block text-xs font-medium text-[var(--muted-foreground)]">使用モデル（固定）</div>
-              <div class="w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] flex items-center justify-between gap-2">
-                <span class="font-medium truncate">Gemini Helium</span>
-                <span class="px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold shrink-0">Medium</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Copyright Mode Selector Cards -->
-        <div class="space-y-2">
-          <div class="text-xs font-semibold text-[var(--muted-foreground)]">著作権への配慮モード</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs" id="ocrModeGroup">
-            <label class="ocr-mode-card select-card is-active flex items-start gap-2.5 p-3.5 cursor-pointer">
-              <input type="radio" name="ocrMode" value="original" checked class="accent-[var(--primary)] mt-0.5" />
-              <div class="space-y-1">
-                <div class="font-semibold text-[var(--foreground)]">オリジナル生成モード（推奨）</div>
-                <div class="text-[var(--muted-foreground)] leading-relaxed">
-                  画像からは<strong>見出し番号と英単語のみ</strong>を読み取り、意味とミニフレーズは書籍の表現を使わずGeminiが新規作成します。
-                </div>
-              </div>
-            </label>
-            <label class="ocr-mode-card select-card flex items-start gap-2.5 p-3.5 cursor-pointer">
-              <input type="radio" name="ocrMode" value="personal" class="accent-[var(--primary)] mt-0.5" />
-              <div class="space-y-1">
       <!-- SUB-PANEL 1: AI IMAGE OCR (via Cloudflare Pages Functions) -->
       <div id="subpanel-ocr" class="surface-card p-5 sm:p-6 space-y-5 animate-in">
         <div class="space-y-1">
@@ -1193,7 +1135,6 @@
     // Application State (starts empty with 0 words; user adds words via OCR or manual entry)
     let words = [];
     let stats = {};
-    let dataSourceInfo = { type: "loading", label: "words.json を読み込み中...", count: 0 };
 
     let setupState = {
       stages: ["all"],
