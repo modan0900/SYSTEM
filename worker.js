@@ -57,12 +57,54 @@ async function handleOcr(request, env) {
   }
 
   const model = (env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
-  const prompt = [
-    "添付された英単語帳のページ画像から、掲載されている単語情報をすべて読み取ってください。",
-    "見出し語の単語番号（記載があれば整数、なければnull）、英単語、日本語の意味、品詞、ミニフレーズ（あれば）、フレーズ和訳（あれば）を抽出し、JSON配列のみを返してください。",
-    "余計な説明文やマークダウン記法は含めないでください。",
-    'フォーマット: [{"no":1,"en":"achieve","ja":"〜を達成する","pos":"動詞","phrase":"achieve our goal","phraseJa":"目標を達成する"}]'
+const prompt = [
+    "添付された英単語帳のページ画像から、掲載されている単語情報を読み取ってください。",
+    "【最重要ルール：単語の意味（ja）とフレーズ訳（phraseJa）を絶対に混同しないこと】",
+    "- ja: 見出し語（en）『1語だけ』の一般的な辞書的意味を簡潔に入れる（例: en が achieve なら「〜を達成する」、abundant なら「豊富な」）。フレーズ全体の訳を ja に絶対に入れないこと。",
+    "- phrase: 短い英語のミニフレーズ（2〜5語程度、記載があれば）。",
+    "- phraseJa: phrase 全体の日本語訳（例: 「目標を達成する」「豊富な資源」）。",
+    "  ※もし紙面上でミニフレーズの訳しか目立たない場合でも、phraseJa にはフレーズ訳を入れ、ja にはそのフレーズから余計な語を除いた『en 単体のコアな意味』を入れること。",
+    "【その他のルール】",
+    "- no: 見出しの通し番号（半角整数。読めない場合は null）。",
+    "- pos: 品詞は「動詞」「名詞」「形容詞」「副詞」「その他」のいずれか1つ。",
+    "- ページ番号、発音記号、チェックボックス、派生語、同意語、反意語、細かい解説文は無視すること。"
   ].join("\n");
+
+  const responseSchema = {
+    type: "ARRAY",
+    items: {
+      type: "OBJECT",
+      properties: {
+        no: {
+          type: "INTEGER",
+          nullable: true,
+          description: "見出しの単語番号（整数）。記載がなければ null"
+        },
+        en: {
+          type: "STRING",
+          description: "見出しの英単語（1語）"
+        },
+        ja: {
+          type: "STRING",
+          description: "en 1語だけの簡潔な日本語の意味（例: 〜を達成する）。フレーズ訳をそのまま入れない"
+        },
+        pos: {
+          type: "STRING",
+          enum: ["動詞", "名詞", "形容詞", "副詞", "その他"],
+          description: "見出し語の品詞"
+        },
+        phrase: {
+          type: "STRING",
+          description: "ミニフレーズの英文（2〜5語程度）。なければ空文字"
+        },
+        phraseJa: {
+          type: "STRING",
+          description: "phrase 全体の日本語訳（例: 目標を達成する）。なければ空文字"
+        }
+      },
+      required: ["en", "ja", "pos", "phrase", "phraseJa"]
+    }
+  };
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -73,7 +115,9 @@ async function handleOcr(request, env) {
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }, ...imageParts] }],
         generationConfig: {
-          responseMimeType: "application/json"
+          temperature: 0.1,
+          responseMimeType: "application/json",
+          responseSchema
         }
       })
     });
